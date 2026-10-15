@@ -1,0 +1,52 @@
+family,test,p,rank,bh_threshold,survives_bh,q
+"Draft position, control sets",+ college playing time,0.0,1,0.00098,True,0.0
+"Draft position, control sets",+ home park,0.0,2,0.00196,True,0.0
+"Draft position, control sets",+ schedule faced,0.0,3,0.00294,True,0.0
+"Draft position, control sets",+ age at the level,0.0,4,0.00392,True,0.0
+"Draft position, control sets",raw,0.0,5,0.0049,True,0.0
+Stage split,"BB%, production",0.0,6,0.00588,True,0.0
+Stage split,"Draft age, opportunity",0.0,7,0.00686,True,0.0
+Stage split,"Draft age, production",0.0,8,0.00784,True,0.0
+Stage split,"ISO, opportunity",0.0,9,0.00882,True,0.0
+Stage split,"ISO, production",0.0,10,0.0098,True,0.0
+Stage split,"OBP, opportunity",0.0,11,0.01078,True,0.0
+Stage split,"OBP, production",0.0,12,0.01176,True,0.0
+Stage split,"BB%, opportunity",0.0,13,0.01275,True,0.0
+"Draft position, by class",2014,0.0,14,0.01373,True,0.0
+Stage split,"K%, opportunity",0.0,15,0.01471,True,0.0
+Schedule strength,K% at A+,1e-05,16,0.01569,True,0.0
+"Draft position, control sets",+ all of them,6e-05,17,0.01667,True,0.0002
+"Draft position, by trait",ISO,6e-05,18,0.01765,True,0.0002
+"Draft position, control sets",+ draft age,0.0003,19,0.01863,True,0.0008
+"Draft position, by level",AA,0.0004,20,0.01961,True,0.001
+Schedule strength,K% at A,0.00043,21,0.02059,True,0.001
+Schedule strength,OBP at AA,0.0019,22,0.02157,True,0.0044
+Schedule strength,OBP at A+,0.00228,23,0.02255,True,0.0051
+"Draft position, by class",2013,0.0034,24,0.02353,True,0.0072
+Schedule strength,ISO at A,0.0047,25,0.02451,True,0.0096
+"Draft position, by class",2022,0.00628,26,0.02549,True,0.0123
+"Draft position, by class",2015,0.00658,27,0.02647,True,0.0124
+"Draft position, by trait",OBP,0.00711,28,0.02745,True,0.013
+Schedule strength,K% at AA,0.01067,29,0.02843,True,0.0188
+"Draft position, by level",A,0.021,30,0.02941,True,0.0357
+Schedule strength,OBP at A,0.03907,31,0.03039,False,0.0643
+"Draft position, by class",2021,0.0523,32,0.03137,False,0.0826
+Schedule strength,K% at AAA,0.05344,33,0.03235,False,0.0826
+Schedule strength,ISO at A+,0.07836,34,0.03333,False,0.1169
+"Draft position, by level",A+,0.0802,35,0.03431,False,0.1169
+"Draft position, by class",2012,0.09144,36,0.03529,False,0.1295
+Schedule strength,BB% at AA,0.10027,37,0.03627,False,0.1382
+Schedule strength,BB% at A,0.10386,38,0.03725,False,0.1394
+"Draft position, by class",2018,0.14406,39,0.03824,False,0.1842
+"Draft position, control sets",bonus over slot,0.1445,40,0.03922,False,0.1842
+Schedule strength,OBP at AAA,0.22838,41,0.0402,False,0.2841
+"Draft position, by trait",BB%,0.28328,42,0.04118,False,0.3367
+Schedule strength,ISO at AA,0.2839,43,0.04216,False,0.3367
+"Draft position, by trait",K%,0.30186,44,0.04314,False,0.3499
+Schedule strength,BB% at A+,0.34856,45,0.04412,False,0.395
+Stage split,"K%, production",0.4082,46,0.0451,False,0.4526
+"Draft position, by level",AAA,0.4216,47,0.04608,False,0.4575
+Schedule strength,BB% at AAA,0.52209,48,0.04706,False,0.5547
+"Draft position, by level",MLB,0.8294,49,0.04804,False,0.8633
+"Draft position, by class",2017,0.89706,50,0.04902,False,0.8971
+Schedule strength,ISO at AAA,0.89714,51,0.05,False,0.8971

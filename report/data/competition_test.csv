@@ -1,0 +1,3 @@
+input,n,corr_oos,rmse_oos,skill_pct
+raw offensive index,699,0.308,25.19,9.5
+schedule-adjusted index,699,0.33,25.0,10.88

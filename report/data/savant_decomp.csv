@@ -1,0 +1,7 @@
+measure,corr_avg_ev
+actual,0.666
+proj,0.307
+resid,0.58
+n,196.0
+r2_pick_age,0.019
+r2_pick_age_ev,0.367

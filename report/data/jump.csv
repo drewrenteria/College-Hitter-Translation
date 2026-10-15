@@ -1,0 +1,5 @@
+trait,college_to_A,A_to_Aplus,Aplus_to_AA,AA_to_AAA,ratio
+Strikeout rate,0.594,0.678,0.684,0.678,0.874
+Isolated power,0.463,0.502,0.479,0.553,0.905
+Walk rate,0.437,0.564,0.545,0.494,0.818
+On-base,0.242,0.376,0.302,0.286,0.753

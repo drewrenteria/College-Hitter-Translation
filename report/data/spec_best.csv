@@ -1,0 +1,5 @@
+trait,best,rmse,current,pct_better,corr
+ISO,all four + draft age,0.0517,0.05308,2.6,0.402
+BB%,current (own trait + schedule),3.00783,3.00783,0.0,0.379
+K%,all four + age + age at level,5.30133,5.32437,0.43,0.594
+OBP,all four college traits,0.03817,0.03896,2.04,0.337

@@ -1,0 +1,4 @@
+spec,n,log_pick_effect,log_pick_p,log_rank_effect,log_rank_p
+draft position alone,342,-0.00348,0.28086,,
+board rank alone,342,,,-0.00716,0.04425
+both together,342,0.00794,0.20485,-0.01472,0.03424

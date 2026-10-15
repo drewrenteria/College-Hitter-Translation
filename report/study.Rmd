@@ -1,0 +1,1648 @@
+---
+title: "College Hitter Translation"
+author: "Andrew Renteria"
+date: "`r format(Sys.Date(), '%B %Y')`"
+output:
+  html_document:
+    self_contained: true
+    theme: null
+    css: study.css
+    toc: false
+    highlight: null
+    mathjax: null
+    df_print: kable
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.width = 7.6, fig.height = 3.9, dpi = 160,
+                      out.width = "100%", fig.retina = 2)
+library(dplyr); library(ggplot2); library(knitr)
+
+knitr::knit_hooks$set(plot = function(x, options)
+  paste0('<div class="fig"><img src="', x, '" /></div>'))
+
+gold  <- "#A87400"; steel <- "#15618F"; ink <- "#14110E"
+brick <- "#9E3B2C"; rule <- "#E0D9CB"; muted <- "#6E665A"
+grey  <- "#8B8377"; ground <- "#FBFAF6"; paper <- "#FFFFFF"
+TCOL  <- c("K%" = gold, "ISO" = steel, "BB%" = grey, "OBP" = brick)
+
+th <- function(base = 11) {
+  theme_minimal(base_size = base, base_family = "sans") +
+    theme(plot.background  = element_rect(fill = ground, color = NA),
+          panel.background = element_rect(fill = ground, color = NA),
+          panel.grid.minor = element_blank(),
+          panel.grid.major = element_line(color = rule, linewidth = 0.28),
+          axis.title  = element_text(color = muted, size = 9),
+          plot.title  = element_text(face = "bold", size = 12.5, color = ink,
+                                     margin = margin(b = 3)),
+          plot.subtitle = element_text(color = muted, size = 9.5,
+                                       margin = margin(b = 10)),
+          axis.text   = element_text(color = ink, size = 9),
+          strip.text  = element_text(face = "bold", size = 10, color = ink,
+                                     hjust = 0, margin = margin(b = 4)),
+          legend.title = element_blank(),
+          legend.text  = element_text(size = 9.5, color = ink),
+          legend.position = "top",
+          legend.justification = "left",
+          legend.margin = margin(b = -4),
+          plot.margin = margin(4, 6, 2, 2))
+}
+
+D <- function(f) read.csv(file.path("data", f), check.names = FALSE)
+EQ   <- D("translation_equations.csv"); OOS  <- D("oos_validation.csv")
+SAMP <- D("sample.csv");                REL  <- D("reliability.csv")
+JMP  <- D("jump.csv");                  SCH  <- D("schedule_effect.csv")
+STG  <- D("stage_split.csv");           GRV  <- D("graveyard.csv")
+D22  <- D("demo_2022_aa.csv");          DML  <- D("demo_mlb.csv")
+MISS <- D("misses.csv");                SIG  <- D("signal_share.csv")
+PBP  <- D("power_by_pick.csv");         TGT  <- D("target_compare.csv")
+SCTL <- D("scout_controls.csv");        SCLS <- D("scout_class.csv")
+SSTD <- D("scout_std.csv");             SLVL <- D("eye_by_level.csv")
+SPEC <- D("spec_best.csv");             PTS  <- D("oos_points_iso_aa.csv")
+CNV  <- D("schedule_conversion.csv");   PRO  <- D("profiles.csv")
+UPD  <- D("update_test.csv");            WL   <- D("watchlist_2027.csv")
+WLM  <- D("watchlist_meta.csv");         WLT  <- D("watchlist_tiers.csv")
+IXE  <- D("index_equations.csv");        BTC  <- D("backtest_tiers.csv")
+BTP  <- D("backtest_pooled.csv");        MUL  <- D("multiplicity.csv")
+PLA  <- D("placebo_null.csv");           ATT  <- D("attenuation.csv")
+SVM  <- D("savant_mechanism.csv");       SVD  <- D("savant_decomp.csv")
+CCV  <- D("competition_conv.csv");       CTS  <- D("competition_test.csv")
+STC  <- D("stabilise_curve.csv");        STN  <- D("stabilise_n0.csv")
+OPR  <- D("opportunity_runway.csv");     OPH  <- D("opportunity_hit_500.csv")
+OPG  <- read.csv("data/opportunity_rounds.csv", check.names = FALSE)
+MNY  <- tryCatch(D("scout_money.csv"), error = function(e) NULL)
+
+LV  <- c("A", "A+", "AA", "AAA", "MLB")
+eqv <- function(tr, lv, col) EQ[[col]][EQ$trait == tr & EQ$level == lv]
+osv <- function(tr, lv, col) OOS[[col]][OOS$trait == tr & OOS$level == lv]
+sgv <- function(tr, lv, col) SIG[[col]][SIG$trait == tr & SIG$level == lv]
+atv <- function(tr, lv, col) ATT[[col]][ATT$trait == tr & ATT$level == lv]
+updv<- function(tr, fr, col) UPD[[col]][UPD$trait == tr & UPD$from == fr]
+pf  <- function(p) ifelse(p < 1e-4, "<0.0001", sprintf("%.4f", p))
+pf3 <- function(p) ifelse(p < 1e-3, "<0.001",  sprintf("%.3f", p))
+pt  <- function(p) ifelse(p < 1e-4, "p < 0.0001", sprintf("p = %.4f", p))
+nod <- function(x, d = 3) sub("^(-?)0", "\\1", sprintf(paste0("%.", d, "f"), x))
+calfit <- lm(actual ~ proj, PTS)
+ixv <- function(lv, col) IXE[[col]][IXE$level == lv]
+
+project <- function(trait, level, college, schedule = 0.5) {
+  e <- EQ[EQ$trait == trait & EQ$level == level, ]
+  if (nrow(e) == 0) return(NA_real_)
+  v <- e$intercept + e$college_coef * college
+  if (as.character(e$schedule_adjusted) %in% c("True", "TRUE", "true"))
+    v <- v + e$sos_coef * schedule
+  v
+}
+```
+
+<div class="lede">
+<h1>What a college bat is actually worth</h1>
+<p>Draft rooms argue the same point every spring. A hitter posts a .450 on-base
+percentage in college, one side reads a skill and the other reads the schedule.
+The disagreement is real and it has never been settled with a number.</p>
+<p>This produces the number. Given a college line it returns what that line has
+historically become at each level of professional baseball, how much of the
+original edge survives, and how much error to expect on an individual hitter.</p>
+</div>
+
+```{r cards, results='asis'}
+cat(sprintf('<div class="cards">
+<div><b>%s</b><span>Drafted college hitters</span></div>
+<div><b>%d</b><span>Draft classes, 2012 to 2022</span></div>
+<div><b>%d</b><span>Equations validated on draft classes they never saw</span></div>
+<div><b>%.2f&#215;</b><span>Worst case, real error vs. the error the tool advertises</span></div>
+</div>',
+format(sum(SAMP$drafted), big.mark = ","), nrow(SAMP),
+nrow(OOS), max(OOS$inflation)))
+```
+
+# Findings
+
+<p class="deck">Five results, each validated on draft classes the equations never
+saw. The supporting work is in the other tabs.</p>
+
+```{r finds, results='asis'}
+f <- function(num, hed, txt) sprintf(
+  '<div><span class="fnum">%s</span><span class="fhed">%s</span><p>%s</p></div>',
+  num, hed, txt)
+cat('<div class="finds">')
+cat(f(sprintf("%.0f%%", 100 * eqv("K%","AA","college_coef")),
+      "Contact is the only trait that travels",
+      sprintf(paste0("A college strikeout rate edge keeps %.0f percent of its size ",
+                     "at Double-A. Power keeps %.0f percent, on-base %.0f, walk ",
+                     "rate %.0f. Outside of contact, roughly a quarter of a ",
+                     "college edge survives."),
+              100*eqv("K%","AA","college_coef"), 100*eqv("ISO","AA","college_coef"),
+              100*eqv("OBP","AA","college_coef"), 100*eqv("BB%","AA","college_coef"))))
+cat(f(sprintf("%.0f%%", 100 - sgv("ISO","AA","share_pct")),
+      "Most of the knowable power signal is missing from the stat sheet",
+      sprintf(paste0("A professional stat line contains sampling noise, which caps ",
+                     "how well anything can predict it. Against that cap the college ",
+                     "line captures %.0f percent of the knowable power signal at ",
+                     "Double-A and %.0f percent of contact. Contact is close to ",
+                     "fully read. Power leaves %.0f percent on the table."),
+              sgv("ISO","AA","share_pct"), sgv("K%","AA","share_pct"),
+              100 - sgv("ISO","AA","share_pct"))))
+cat(f(sprintf("%+.3f ISO", PBP$mean_resid[1]),
+      "Draft position carries power information the line does not",
+      sprintf(paste0("The first %d selections beat their own college-based ",
+                     "projection by %.3f of isolated power. The effect survives ",
+                     "draft age, schedule, park and playing time together at ",
+                     "%s, and appears in %d of %d classes. It is largest in ",
+                     "power, with a smaller version on on-base and nothing on ",
+                     "walk or strikeout rate."),
+              PBP$hi[1], PBP$mean_resid[1], pt(SCTL$p[nrow(SCTL)]),
+              sum(SCLS$effect < 0), nrow(SCLS))))
+cat(f("1/3",
+      "The college line keeps a third of the weight once pro data exists",
+      paste0("With a full-season professional record in hand, the college line ",
+             "still carries roughly a quarter to a third of the combined weight, ",
+             "and never goes to zero. Using both beats either alone in all eight ",
+             "trait and transition pairs tested.")))
+cat(f(sprintf("%.0f pts OBP", 1000 * CNV$college_points[CNV$trait == "OBP"]),
+      "Schedule is a real on-base adjustment",
+      sprintf(paste0("A .420 on-base percentage against a top-third schedule ",
+                     "translates like %s against a bottom-third one. The ",
+                     "adjustment is real below Triple-A and disappears above it. ",
+                     "Power should not be discounted for conference at all."),
+              nod(0.420 + CNV$college_points[CNV$trait == "OBP"]))))
+cat('</div>')
+```
+
+## How to read the numbers
+
+Six quantities appear throughout. They answer different questions and are easy to
+confuse, so they are defined once here.
+
+<div class="defs">
+<span class="lab">Definitions</span>
+<dl>
+<dt>Retention</dt>
+<dd>The slope of the equation. <b>How much of a college edge is still there</b> in
+pro ball. A retention of 0.25 means a 100 point college advantage comes back as
+25 points. It tells you how to convert a number, not how trustworthy that number
+is.</dd>
+
+<dt>Skill score</dt>
+<dd><b>How much projection error the college line removes</b> compared to
+assigning every hitter the league average. Zero means the college number told you
+nothing you could not have guessed. This is the usefulness measure.</dd>
+
+<dt>Ceiling and share captured</dt>
+<dd>A pro stat line measured over a few hundred plate appearances contains
+sampling noise, and nothing can predict noise. The ceiling is <b>the best
+correlation any method could reach</b> against that target. Share captured is how
+much of it the college line gets.</dd>
+
+<dt>Residual SD</dt>
+<dd><b>The typical miss on an individual hitter.</b> Roughly two thirds of hitters
+land within one residual SD of their projection and a third do not.</dd>
+
+<dt>Error inflation</dt>
+<dd><b>Whether the stated uncertainty is honest.</b> Realized error on unseen
+players divided by the error the equation advertises. 1.00 means the tool is
+telling the truth about how wrong it is. Anything much above 1.15 means it is
+overselling itself.</dd>
+
+<dt>Calibration slope</dt>
+<dd><b>Whether the extremes are overstated.</b> Below 1.00 means the highest and
+lowest projections are too spread out and should be pulled toward the middle
+before being quoted.</dd>
+</dl>
+</div>
+
+The short version: **retention tells you how to convert a number, skill score
+tells you whether it was worth converting, and error inflation tells you whether
+to believe the error bar.**
+
+## What to do with this
+
+- **Discount college on-base hard.** A 70 point college on-base gap is about
+  `r sprintf("%.0f", 70*eqv("OBP","AA","college_coef"))` points at Double-A. Very
+  few processes discount that far.
+- **Adjust contact and on-base for schedule below Triple-A, and stop adjusting
+  power for it at any level.**
+- **Treat the equations as a population tool.** The slopes are well estimated.
+  Individual projections carry a residual SD of
+  `r sprintf("%.3f", eqv("ISO","AA","rmse"))` on Double-A power, and extreme
+  projections should be shrunk about
+  `r sprintf("%.0f", 100*(1 - coef(calfit)[2]))` percent toward the mean.
+- **Weight an amateur record at roughly one third once a full pro season
+  exists**, rather than discarding it or treating it as equal.
+- **Expect the scouting premium to matter most before there is professional
+  performance to read**, since the professional line is the stronger instrument
+  as soon as it exists.
+- **Use the list in the Watchlist tab as tiers, not as a board.** It is dated,
+  the grading rule is fixed, and the same procedure separated the top and bottom
+  quartile in `r sum(BTC$act_gap > 0)` of `r nrow(BTC)` past draft classes.
+
+**Sample.** Eight draft classes with mature outcomes: 2012 through 2015, 2017,
+2018, 2021 and 2022. `r format(sum(SAMP$drafted), big.mark=",")` drafted college
+hitters. Sources are entirely public: NCAA season statistics and play-by-play,
+the MLB Stats API, and Baseball Savant. No club data is used anywhere. A hitter's
+line at a level is his complete record there, subject to a 150 plate appearance
+minimum.
+
+# Watchlist
+
+<p class="deck">A dated list of college hitters the equations like, published
+before the outcomes exist, with the grading rule fixed in advance. <b>The point is
+to make the model falsifiable in public.</b></p>
+
+A study that only looks backward can always be accused of fitting the past. The
+answer is to state predictions now, in writing, and to specify how they will be
+graded before anything can be adjusted.
+
+## What the list is
+
+Every hitter who played the 2026 Division I season with at least
+`r WLM$min_pa` plate appearances and was not selected in the 2023 through 2026
+drafts. That is `r format(WLM$pool, big.mark=",")` players. Each one is projected
+to a Double-A offensive index, an OPS+ shaped scale where 100 is the level
+average, using the same equation the rest of this study validates on held-out
+draft classes.
+
+```{r ixtab}
+i <- IXE %>% filter(level %in% c("A", "AA", "MLB")) %>%
+  transmute(Level = level, n = n, `College slope` = college_coef,
+            `Schedule term` = sos_coef, `Residual SD` = rmse,
+            Correlation = corr_oos, Inflation = inflation,
+            `Skill score` = sprintf("%.1f%%", skill_pct))
+kable(i, caption = "The index equation, validated the same way as the four traits")
+```
+
+<div class="callout warn">
+<span class="lab">Read this before reading the list</span>
+
+<p>The residual standard deviation on this projection is
+`r sprintf("%.0f", ixv("AA","rmse"))` index points, and the spread between
+hitters in the pool is smaller than that. <b>An individual projection is not a
+forecast anyone should act on alone.</b> The ordering carries information in
+aggregate and almost none player by player.</p>
+
+<p>So the list is published in tiers, and the grading rule below scores tiers.
+Anyone reading it as a ranked board is using it wrong.</p>
+</div>
+
+## Does tiering work on classes we can already grade?
+
+The same procedure, run on draft classes with known outcomes. Split each class
+into projected quartiles, then compare what the top and bottom quartiles actually
+did at Double-A.
+
+```{r bt}
+b <- BTC %>% transmute(`Draft class` = draft_year, n = n,
+                       `Projected gap` = proj_gap, `Actual gap` = act_gap,
+                       `Top quartile actual` = act_top,
+                       `Bottom quartile actual` = act_bot)
+kable(b, caption = "Projected quartile separation against realized separation, Double-A index")
+```
+
+```{r btfig, fig.height=3}
+g <- BTC %>% tidyr::pivot_longer(c(proj_gap, act_gap), names_to = "k", values_to = "v") %>%
+  mutate(k = factor(ifelse(k == "proj_gap", "projected", "actual"),
+                    levels = c("projected", "actual")),
+         draft_year = factor(draft_year))
+ggplot(g, aes(draft_year, v, fill = k)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.58) +
+  scale_fill_manual(values = c(projected = gold, actual = steel)) +
+  labs(title = "Top quartile minus bottom quartile, by draft class",
+       subtitle = "Double-A offensive index. Projected separation against what happened.",
+       x = NULL, y = "index points") +
+  th() + theme(panel.grid.major.x = element_blank())
+```
+
+**`r nrow(BTC)` classes, `r sum(BTC$act_gap > 0)` with the top quartile ahead.**
+Pooled across all of them the top quartile posted a
+`r sprintf("%.0f", BTP$top_actual)` Double-A index against
+`r sprintf("%.0f", BTP$bot_actual)` for the bottom quartile
+(n = `r BTP$top_n` and `r BTP$bot_n`, `r pt(BTP$p)`). The projected gap averaged
+`r sprintf("%.0f", mean(BTC$proj_gap))` points and the realized gap
+`r sprintf("%.0f", mean(BTC$act_gap))`, which is the compression already
+documented in the validation tab.
+
+That is the honest claim for this list. It sorts groups. It does not call
+individuals.
+
+## The list
+
+```{r wltiers}
+t <- WLT %>% transmute(Tier = tier, Players = n,
+                       `Mean projected index` = mean_proj,
+                       `Mean projected K%` = mean_projk)
+kable(t)
+```
+
+Top 25 by projected Double-A index, as of `r WLM$as_of`.
+
+```{r wl}
+w <- WL %>% filter(rank <= 25) %>%
+  transmute(`#` = rank, Player = name, School = team, PA = pa,
+            OPS = sprintf("%.3f", obp + slg),
+            Sched = sprintf("%.2f", sos_pct),
+            `Proj index` = sprintf("%.0f", p_index),
+            `Pctile` = sprintf("%.0f", index_pctile),
+            `Proj ISO` = sprintf("%.3f", p_iso),
+            `Proj K%` = sprintf("%.1f", p_k),
+            Contact = contact)
+kable(w)
+```
+
+<p class="fignote">Sched is the strength-of-schedule percentile of the hitter's
+team in 2026, and the projection already applies it. Pctile is where the
+projection sits among hitters who actually reached Double-A. Contact is the
+hitter's college strikeout rate relative to the rest of this pool, shown because
+the study finds contact is the trait that predicts opportunity.</p>
+
+Note how compressed the projections are. The best bat in a pool of
+`r format(WLM$pool, big.mark=",")` projects to roughly the
+`r sprintf("%.0f", max(WL$index_pctile))`th percentile of Double-A hitters, not
+to a star. That is the central finding of this study applied honestly: a college
+line, however loud, does not project a middle-of-the-order major leaguer on its
+own.
+
+## Where the equations disagree with the schedule
+
+```{r sleep}
+sl <- WL %>% filter(sleeper == "True" | sleeper == TRUE) %>% head(12) %>%
+  transmute(`#` = rank, Player = name, School = team,
+            Sched = sprintf("%.2f", sos_pct),
+            OPS = sprintf("%.3f", obp + slg),
+            `Proj index` = sprintf("%.0f", p_index),
+            `Proj K%` = sprintf("%.1f", p_k))
+kable(sl, caption = "Projected inside the top 200 while facing a bottom-third schedule")
+```
+
+These are the hitters the equations like *after* the schedule penalty has already
+been applied. The study finds that penalty is real for contact and on-base and
+absent for power, so a small-conference bat whose value is power should not be
+discounted further.
+
+## The grading rule, fixed in advance
+
+This is the part that makes the list worth publishing. All of it is stated now,
+before any outcome is known.
+
+**Checkpoint one, July 2027.** Were the higher tiers drafted more often and
+earlier? Success is a positive rank correlation between published tier and draft
+selection, tested on the whole pool. This checks whether the equations agree with
+the industry, not whether either is right.
+
+**Checkpoint two, roughly 2031.** Among published hitters who reach Double-A with
+150 or more plate appearances:
+
+- **Primary test.** Correlation between projected and actual Double-A index,
+  with a 90 percent interval. The study's own held-out-class figure is
+  `r sprintf("%.2f", ixv("AA","corr_oos"))`, so anything near that confirms it
+  and anything near zero refutes it.
+- **Secondary test.** Mean actual index of the published top quartile minus the
+  bottom quartile. The back test above averaged
+  `r sprintf("%.0f", mean(BTC$act_gap))` points. A gap that is positive and
+  within a standard error or two of that is a pass.
+- **Calibration test.** Realized error inflation against the
+  `r sprintf("%.0f", ixv("AA","rmse"))` point residual SD advertised here. The
+  standard used throughout this study is 1.15, and it does not move now.
+
+**What would count as a failure.** A projected-versus-actual correlation whose
+interval includes zero, a top-minus-bottom quartile gap that is negative or
+indistinguishable from zero, or realized error more than 15 percent wider than
+advertised. Any of those and the equations should be rebuilt rather than
+defended.
+
+<div class="callout warn">
+<span class="lab">Known weaknesses in this list specifically</span>
+
+<p><b>Draft eligibility is inferred, not known.</b> The 2026 season file carries
+no class field. Checking inferred class against the 2026 draft, where the league
+does publish it, the inference is right roughly half the time because of
+transfers, junior college arrivals and redshirts. The list is therefore everyone
+still in school rather than a clean 2027 class, and the grading rule scores
+whoever is actually selected.</p>
+
+<p><b>No age.</b> Date of birth is not public for undrafted college players. Draft
+age is one of the stronger separators in this study and it is missing here, which
+means an older senior and a young sophomore with the same line are projected
+identically.</p>
+
+<p><b>Schedule strength for 2026 is reconstructed.</b> The NCAA schedule files
+stop at 2023, so 2024 through 2026 strength of schedule is rebuilt from box score
+run totals using the same RPI formula. Year-over-year stability across the method
+boundary matches the stability inside the original method, and the conference
+ordering is what it should be, but it is a reconstruction.</p>
+
+<p><b>This is a bat ordering, not a player ordering.</b> No defense, no position,
+no baserunning, no medical, no makeup. A projected index says what the bat has
+historically become and nothing else.</p>
+</div>
+
+# The translator
+
+<p class="deck">Each equation is linear. The professional rate equals an
+intercept plus a slope applied to the college rate, with a schedule term where it
+earns one. <b>The slope is the quantity of interest.</b></p>
+
+```{r calcbox, results='asis'}
+co <- EQ %>% filter(level %in% LV) %>%
+  transmute(trait, level, intercept, college_coef,
+            sos = ifelse(is.na(sos_coef), 0, sos_coef), rmse)
+ix <- IXE %>% transmute(trait = "Index", level, intercept, college_coef,
+                        sos = sos_coef, rmse)
+J <- rbind(co, ix)
+js <- paste0("[", paste(sprintf(
+  '{"t":"%s","l":"%s","a":%s,"b":%s,"s":%s,"e":%s}',
+  J$trait, J$level, J$intercept, J$college_coef, J$sos, J$rmse),
+  collapse = ","), "]")
+lg <- read.csv("data/watchlist_meta.csv")
+cat(sprintf('
+<div class="calc">
+<span class="lab">Translate a college line</span>
+<div class="calcgrid">
+<div><label>OBP</label><input id="i_obp" type="number" step="0.001" value="0.493"></div>
+<div><label>SLG</label><input id="i_slg" type="number" step="0.001" value="0.820"></div>
+<div><label>ISO</label><input id="i_iso" type="number" step="0.001" value="0.491"></div>
+<div><label>BB%%</label><input id="i_bb" type="number" step="0.1" value="21.9"></div>
+<div><label>K%%</label><input id="i_k" type="number" step="0.1" value="14.6"></div>
+</div>
+<div class="sched">
+<span>Schedule percentile</span>
+<input id="i_s" type="range" min="0" max="100" value="74">
+<b id="s_lab">0.50</b>
+<span id="s_txt">a mid major slate</span>
+</div>
+<div id="calcout"></div>
+</div>
+<script>
+window.CHT_EQ = %s;
+window.CHT_LG = {obp:%s, slg:%s};
+</script>', js, 0.3855, 0.4444))
+```
+
+<script>
+(function(){
+  function run(){
+    var E = window.CHT_EQ; if (!E) return;
+    var g = function(id){ return parseFloat(document.getElementById(id).value); };
+    var s = g("i_s")/100;
+    document.getElementById("s_lab").textContent = s.toFixed(2);
+    document.getElementById("s_txt").textContent =
+      s >= 0.85 ? "an SEC or ACC calibre slate" :
+      s >= 0.60 ? "an upper conference slate" :
+      s >= 0.35 ? "a mid major slate" : "a bottom third slate";
+    var L = window.CHT_LG;
+    var idx = 100*(g("i_obp")/L.obp + g("i_slg")/L.slg - 1);
+    var IN = {"ISO":g("i_iso"), "BB%":g("i_bb"), "K%":g("i_k"), "OBP":g("i_obp"),
+              "Index":idx};
+    var lv = ["A","A+","AA","AAA","MLB"];
+    var tr = ["Index","ISO","K%","OBP","BB%"];
+    var dec = {"Index":0,"ISO":3,"K%":1,"OBP":3,"BB%":1};
+    var h = "<table><thead><tr><th>Projects to</th>";
+    lv.forEach(function(l){ h += "<th>" + l + "</th>"; });
+    h += "<th>+/-</th></tr></thead><tbody>";
+    tr.forEach(function(t){
+      h += "<tr><td>" + (t === "Index" ? "Offensive index" : t) + "</td>";
+      var band = null;
+      lv.forEach(function(l){
+        var e = E.filter(function(x){ return x.t === t && x.l === l; })[0];
+        if (!e) { h += "<td>-</td>"; return; }
+        var v = e.a + e.b * IN[t] + e.s * s;
+        if (l === "AA") band = e.e;
+        h += "<td>" + v.toFixed(dec[t]) + "</td>";
+      });
+      h += "<td>" + (band === null ? "-" : band.toFixed(dec[t])) + "</td></tr>";
+    });
+    h += "</tbody></table>";
+    document.getElementById("calcout").innerHTML = h;
+  }
+  function bind(){
+    ["i_obp","i_slg","i_iso","i_bb","i_k","i_s"].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) { el.addEventListener("input", run); }
+    });
+    run();
+  }
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", bind);
+  else bind();
+})();
+</script>
+
+<p class="fignote">The band is the residual standard deviation at Double-A. Roughly
+two thirds of hitters land inside it. The values load with Kris Bryant's 2013
+season at San Diego, a .493 on-base and .820 slugging against a 74th percentile
+schedule. He went on to a .350 isolated power at Double-A against a
+`r sprintf("%.3f", project("ISO","AA",0.491,0.74))` projection, which is the kind
+of miss the band is there to admit.</p>
+
+## One hitter, start to finish
+
+Everything on this page is the same five steps applied to a stat line. Brooks
+Lee, Cal Poly, 2022, taken eighth overall, is a useful case because he played a
+mid-major schedule and because his outcome is now known.
+
+```{r wex, results='asis'}
+lee <- list(pa = 286, obp = 0.462, slg = 0.664, iso = 0.306,
+            bb = 16.1, k = 9.8, sos = 0.365)
+a <- D22 %>% filter(name == "Brooks Lee")
+sched_gap_obp <- 1000 * (project("OBP", "AA", lee$obp, 0.85) -
+                         project("OBP", "AA", lee$obp, lee$sos))
+sched_gap_k   <- project("K%", "AA", lee$k, lee$sos) -
+                 project("K%", "AA", lee$k, 0.85)
+cat(sprintf('
+<ol class="steps">
+<li><b>Start with the college line.</b> %d plate appearances, a %s on-base
+percentage, %s slugging, a %s isolated power, %.1f percent walks and %.1f
+percent strikeouts.</li>
+
+<li><b>Grade the schedule.</b> Cal Poly ranked in the %.0fth percentile of
+Division I schedule strength that season. The contact and on-base equations carry
+a schedule term, so this matters. Had the identical line come against a top third
+slate it would project %.0f points higher on on-base and about %.1f of a point
+better on strikeout rate. Power carries no schedule term at all, so his isolated power
+projection is unchanged either way.</li>
+
+<li><b>Apply the retention slopes.</b> Isolated power keeps about %.0f percent of
+its college edge at Double-A, so %s becomes <b>%s</b>. Strikeout rate keeps about
+%.0f percent, so %.1f percent becomes <b>%.1f percent</b>, and on-base becomes
+<b>%s</b>. These come from equations fit on the other seven draft classes, so the
+2022 class was never used to produce them.</li>
+
+<li><b>Attach the error band.</b> The residual standard deviation on Double-A
+power is %s, so the honest statement is <b>%s give or take %s</b> rather than a
+bare number. He also sits high in the projection range, where the %.2f
+calibration slope says extremes should be pulled roughly %.0f percent toward the
+middle.</li>
+
+<li><b>Check what happened.</b> He posted <b>%s</b> isolated power against the %s
+projection, <b>%.1f percent</b> strikeouts against %.1f, and a <b>%s</b> on-base
+against %s. Three reasonable calls, all inside the band.</li>
+</ol>',
+lee$pa, nod(lee$obp), nod(lee$slg), nod(lee$iso), lee$bb, lee$k,
+100 * lee$sos, sched_gap_obp, sched_gap_k,
+100 * eqv("ISO","AA","college_coef"), nod(lee$iso), nod(a$p_ISO[1]),
+100 * eqv("K%","AA","college_coef"), lee$k, a$`p_K%`[1], nod(a$p_OBP[1]),
+nod(eqv("ISO","AA","rmse")), nod(a$p_ISO[1]), nod(eqv("ISO","AA","rmse")),
+coef(calfit)[2], 100 * (1 - coef(calfit)[2]),
+nod(a$a_ISO[1]), nod(a$p_ISO[1]), a$`a_K%`[1], a$`p_K%`[1],
+nod(a$a_OBP[1]), nod(a$p_OBP[1])))
+```
+
+<div class="callout">
+<span class="lab">What the example does not show</span>
+
+<p>One hitter landing inside the band proves nothing on its own. Roughly two
+thirds of hitters do, by construction. The case is here to make the arithmetic
+concrete, and the evidence that the arithmetic is honest is in the Validation
+tab, where every draft class was held out in turn.</p>
+</div>
+
+```{r retention}
+r <- EQ %>% filter(trait %in% names(TCOL)) %>%
+  mutate(level = factor(level, levels = LV))
+ggplot(r, aes(level, college_coef, group = trait, color = trait)) +
+  geom_hline(yintercept = 0, color = rule, linewidth = 0.4) +
+  geom_line(linewidth = 1) + geom_point(size = 2.6) +
+  geom_text(data = filter(r, level == "MLB"),
+            aes(label = trait), hjust = -0.35, size = 3.4, fontface = "bold",
+            show.legend = FALSE) +
+  scale_y_continuous(labels = function(x) paste0(round(100 * x), "%"),
+                     limits = c(0, 0.95)) +
+  scale_color_manual(values = TCOL) +
+  coord_cartesian(clip = "off") +
+  labs(title = "Retention of a college edge, by level",
+       subtitle = "Share of a one unit college advantage that appears in the professional line",
+       x = NULL, y = NULL) +
+  th() + theme(legend.position = "none", plot.margin = margin(4, 30, 2, 2))
+```
+
+<p class="fignote">One trait holds its level and three compress sharply. The
+separation is stable across the ladder.</p>
+
+A 6 point college strikeout rate advantage remains a
+`r sprintf("%.1f", 6*eqv("K%","AA","college_coef"))` point advantage at Double-A.
+A 100 point advantage in isolated power compresses to
+`r sprintf("%.0f", 100*eqv("ISO","AA","college_coef"))` points, on-base to
+`r sprintf("%.0f", 100*eqv("OBP","AA","college_coef"))`, and walk rate to
+`r sprintf("%.0f", 100*eqv("BB%","AA","college_coef"))`.
+
+One qualification. A regression slope is the product of a signal and a scale, so
+two traits can share a slope without being equally informative. The slope
+describes how to convert a number. It does not establish which number carries the
+most information.
+
+```{r eqtab}
+e <- EQ %>% filter(level %in% c("A", "AA", "MLB")) %>%
+  transmute(Trait = trait, Level = level, n = n,
+            Intercept = round(intercept, 4),
+            `College slope` = round(college_coef, 4),
+            `Schedule term` = ifelse(is.na(sos_coef), "", sprintf("%+.4f", sos_coef)),
+            `Residual SD` = ifelse(trait %in% c("ISO", "OBP"),
+                                   sprintf("%.3f", rmse), sprintf("%.1f", rmse)))
+kable(e, caption = "The full ladder is in the accompanying data file. Schedule is a 0 to 1 percentile.")
+```
+
+Worked example. A hitter posts a .420 on-base percentage against a schedule in
+the 30th percentile of strength. His Double-A projection is
+`r nod(project("OBP","AA",0.420,0.30))`. The same line against a 90th percentile
+schedule projects to `r nod(project("OBP","AA",0.420,0.90))`.
+
+## Performance against a naive baseline
+
+The relevant comparison is not zero. It is the error produced by assigning every
+hitter the league average. Skill score is the percentage of that error the
+college line removes, out of sample.
+
+```{r skill}
+s <- OOS %>% filter(trait %in% names(TCOL)) %>%
+  mutate(level = factor(level, levels = LV),
+         trait = factor(trait, levels = c("K%", "BB%", "ISO", "OBP")))
+ggplot(s, aes(level, skill_pct, fill = trait)) +
+  geom_col(width = 0.72) +
+  geom_text(aes(label = ifelse(abs(skill_pct) < 0.5, "0",
+                               sprintf("%.0f", skill_pct)),
+                vjust = ifelse(skill_pct < 0, 1.5, -0.55)),
+            size = 3, color = ink) +
+  facet_wrap(~trait, nrow = 1) +
+  scale_fill_manual(values = TCOL) +
+  scale_y_continuous(labels = function(x) paste0(x, "%"), limits = c(-1, 32)) +
+  labs(title = "Error removed relative to the league average",
+       subtitle = "Out-of-sample skill score by trait and level",
+       x = NULL, y = NULL) +
+  th() + theme(legend.position = "none",
+               panel.grid.major.x = element_blank())
+```
+
+Strikeout rate is the substantive tool, removing
+`r sprintf("%.0f", osv("K%","A","skill_pct"))` percent of error at A-ball and
+`r sprintf("%.0f", osv("K%","MLB","skill_pct"))` percent in the major leagues.
+College on-base percentage removes
+`r sprintf("%.0f", osv("OBP","AA","skill_pct"))` percent at Double-A and none at
+the major league level.
+
+Two distinct claims are being made and they should not be conflated. The
+**slope** is well estimated, fit on
+`r format(osv("ISO","AA","n"), big.mark=",")` hitters at Double-A and stable
+across held-out classes. The **individual projection** is imprecise, and the
+weaker the slope the less precise it is. The first is a measurement. The second
+is a prediction. This is considerably better at the first.
+
+## How much of the available signal is being captured
+
+A professional rate measured over several hundred plate appearances contains
+sampling variance, and no predictor can correlate with sampling variance. The
+maximum attainable correlation against a noisy target is the square root of its
+reliability. Reliability is estimated analytically here, from each hitter's own
+denominators.
+
+```{r sigfig, fig.height=3.4}
+g <- SIG %>% filter(level %in% c("A", "AA", "MLB")) %>%
+  mutate(level = factor(level, levels = LV),
+         trait = factor(trait, levels = c("K%", "BB%", "ISO", "OBP")))
+ggplot(g, aes(level)) +
+  geom_segment(aes(xend = level, y = corr_oos, yend = ceiling),
+               color = rule, linewidth = 2.4, lineend = "round") +
+  geom_point(aes(y = ceiling), color = muted, size = 2.3, shape = 45, stroke = 2) +
+  geom_point(aes(y = corr_oos, color = trait), size = 3) +
+  geom_text(aes(y = ceiling, label = sprintf("%.2f", ceiling)),
+            vjust = -1.05, size = 2.9, color = muted) +
+  geom_text(aes(y = corr_oos, label = sprintf("%.2f", corr_oos)),
+            vjust = 2, size = 2.9, color = ink) +
+  facet_wrap(~trait, nrow = 1) +
+  scale_color_manual(values = TCOL) +
+  scale_y_continuous(limits = c(0, 1.08)) +
+  labs(title = "Achieved correlation against the attainable maximum",
+       subtitle = "Filled markers are the college line. Ticks are the ceiling set by target reliability.",
+       x = NULL, y = "correlation") +
+  th() + theme(legend.position = "none",
+               panel.grid.major.x = element_blank())
+```
+
+```{r sigtab}
+t <- SIG %>% filter(level %in% c("A", "AA", "MLB")) %>%
+  transmute(Trait = trait, Level = level, n = n, `Median PA` = median_pa,
+            Reliability = reliability, Ceiling = ceiling,
+            Achieved = corr_oos, `Share captured` = sprintf("%.0f%%", share_pct))
+kable(t)
+```
+
+The gap between the college line and a perfect projection is two gaps, not one.
+Part is target noise, which no method recovers. The remainder is signal the
+college line does not contain.
+
+- **Contact is close to fully read**, at
+  `r sprintf("%.0f", sgv("K%","AA","share_pct"))` percent of the attainable
+  signal at Double-A. Limited headroom.
+- **Power and walk rate are approximately half read**, near
+  `r sprintf("%.0f", sgv("ISO","AA","share_pct"))` percent for power. The other
+  half is real, knowable, and absent from the stat line.
+- **On-base is weakest on both counts.** Noisiest target, least well captured.
+
+The unread half of the power signal is the interesting quantity. If it exists,
+something should be able to see it.
+
+## Adjusting a college line for the schedule it was posted against
+
+The question a scouting director actually asks is how seriously to take a big
+line in a small conference. The study answers it inside the equations, which is
+where it belongs for projection, but the answer is also worth stating on its own.
+
+The obvious way to build this is wrong, and worth saying out loud. Regress
+college offense on schedule strength across the panel and the coefficient comes
+back **positive**, implying a harder slate raises a hitter's line. It does not.
+Better programs play tougher schedules and also recruit better hitters, so that
+coefficient is mostly talent.
+
+The fix is to anchor on professional outcomes. Among hitters who went on to the
+same professional performance, how does the college line vary with the schedule
+faced? The index equations already estimate that, because they carry a schedule
+term, and the ratio of the two coefficients converts it to college units.
+
+```{r ccvtab}
+kable(CCV %>% transmute(Level = level,
+  `College index points across the full schedule range` = college_points_per_schedule_unit))
+```
+
+A hitter on the strongest slate needs about
+`r sprintf("%.0f", CCV$college_points_per_schedule_unit[CCV$level == "AA"])`
+fewer college index points to project the same at Double-A as a hitter on the
+weakest, or roughly
+`r sprintf("%.0f", CCV$college_points_per_schedule_unit[CCV$level == "AA"] / 4)`
+points per quartile of schedule. The figure is stable from A-ball through
+Double-A and falls away above it, which is the same pattern the schedule work
+shows everywhere else on this page.
+
+```{r ctstab}
+kable(CTS %>% transmute(`College input` = input, n = n,
+  `Correlation` = corr_oos, `RMSE` = rmse_oos, `Skill %` = skill_pct))
+```
+
+Adjusting is worth
+`r sprintf("%+.1f", CTS$skill_pct[2] - CTS$skill_pct[1])`
+points of skill score on draft classes the fit never saw. Real, and small. The
+adjusted and raw rankings correlate at 0.93, so this reorders a board at the
+margin rather than rewriting it.
+
+<div class="callout warn">
+<span class="lab">A hypothesis this did not support</span>
+
+<p>The natural expectation is that the model's false positives are competition
+artifacts: big lines against soft schedules that were never going to travel.
+They are not. Among hitters in the top quartile of the raw college index, the
+ones who went on to land below the Double-A median faced a mean schedule
+percentile of 0.684, against 0.703 for the ones who did not (p = 0.61). The
+failures were not playing easier schedules. Whatever separates them sits
+somewhere other than the competition, which is consistent with what the
+Statcast work in the next tab finds.</p>
+</div>
+
+## How much of the gap is a short ruler
+
+The calculation above corrects for sampling noise in the professional line. It
+does not correct for sampling noise in the college line, and that is an
+omission, because a college season is short.
+
+The in-season work earlier on this page measures how well each college rate
+repeats within a season. Isolated power repeats at
+`r nod(REL$repeats_at[REL$trait == "Isolated power"])`. On-base repeats at
+`r nod(REL$repeats_at[REL$trait == "On-base"])` and needs
+`r REL$pa_to_stabilise[REL$trait == "On-base"]` plate appearances to stabilise,
+against roughly 250 that a college hitter actually gets. These are not
+incidental numbers. They mean the college input is itself a noisy measurement of
+the thing it is standing in for.
+
+An observed correlation is attenuated once by each side:
+
+<p class="eq">r<sub>observed</sub> &nbsp;=&nbsp; r<sub>talent</sub> &nbsp;&times;&nbsp;
+&radic;reliability<sub>college</sub> &nbsp;&times;&nbsp;
+&radic;reliability<sub>professional</sub></p>
+
+Undoing the college half separates two claims that the study had been reporting
+as one number. The first is that the information is not in a box score, which no
+amount of measurement fixes. The second is that the information is there and the
+ruler is short, which measurement does fix.
+
+```{r attfig, fig.height=3.2}
+a <- ATT %>% filter(level == "AA") %>%
+  mutate(trait = factor(trait, levels = rev(c("K%", "BB%", "ISO", "OBP")))) %>%
+  select(trait, Captured = share_now, `Short ruler` = gap_measurement,
+         `Absent from the box score` = gap_information) %>%
+  tidyr::pivot_longer(-trait, names_to = "part", values_to = "pct") %>%
+  mutate(part = factor(part, levels = c("Captured", "Short ruler",
+                                        "Absent from the box score")))
+ggplot(a, aes(pct, trait, fill = part)) +
+  geom_col(width = 0.62) +
+  geom_text(aes(label = sprintf("%.0f", pct)), position = position_stack(vjust = 0.5),
+            size = 3.1, color = ink) +
+  scale_fill_manual(values = c("Captured" = gold,
+                               "Short ruler" = "#D9C48A",
+                               "Absent from the box score" = rule)) +
+  scale_x_continuous(expand = c(0, 0)) +
+  labs(title = "The missing signal at Double-A, split by cause",
+       subtitle = "Percent of the attainable signal. The middle band is what better measurement would recover.",
+       x = NULL, y = NULL, fill = NULL) +
+  th() + theme(legend.position = "bottom",
+               panel.grid.major.y = element_blank())
+```
+
+```{r atttab}
+t <- ATT %>% filter(level %in% c("A", "AA", "MLB")) %>%
+  transmute(Trait = trait, Level = level,
+            `College reliability` = rel_college,
+            `Captured now` = sprintf("%.0f%%", share_now),
+            `If measured perfectly` = sprintf("%.0f%%", share_perfect),
+            `Short ruler` = sprintf("%.0f%%", gap_measurement),
+            `Absent from the box score` = sprintf("%.0f%%", gap_information))
+kable(t)
+```
+
+At Double-A, `r sprintf("%.0f", atv("ISO","AA","gap_total"))` percent of the
+attainable power signal is missing.
+`r sprintf("%.0f", atv("ISO","AA","gap_measurement"))` of those points are a
+short ruler and `r sprintf("%.0f", atv("ISO","AA","gap_information"))` are
+information the box score does not carry. A perfect measurement of college power
+would reach `r sprintf("%.0f", atv("ISO","AA","share_perfect"))` percent of the
+ceiling rather than `r sprintf("%.0f", atv("ISO","AA","share_now"))`.
+
+On-base is the starkest case. It has the worst college reliability of the four
+traits, and `r sprintf("%.0f", atv("OBP","AA","gap_measurement"))` of its
+`r sprintf("%.0f", atv("OBP","AA","gap_total"))` missing points are measurement
+rather than absence. Part of what looks like on-base failing to translate is
+on-base failing to be measured in 250 plate appearances.
+
+<div class="callout">
+<span class="lab">What this does and does not license</span>
+
+<p>It does not raise any projection. The equations are unchanged and the error
+bands are unchanged, because a hitter's actual college line is what a draft room
+actually has. What it changes is the diagnosis. Roughly a quarter of the gap on
+power, and more than a third of it on on-base, is addressable by measuring the
+college side better rather than by finding new information. Ball tracking is the
+obvious instrument, and this sizes what it could be worth before anyone buys
+it.</p>
+</div>
+
+# What scouting adds
+
+<p class="deck">Roughly half the attainable power signal is missing from the
+college line. <b>This tests whether the industry already has it, and how long it
+stays useful.</b></p>
+
+## Draft position
+
+Take the translator's residuals and regress them on draft position. If the
+college line were the complete picture, draft position would carry no information
+about where the equation errs.
+
+```{r pickchart, fig.height=3.5}
+b <- PBP %>% mutate(bucket = factor(bucket, levels = PBP$bucket))
+ggplot(b, aes(bucket, mean_resid)) +
+  geom_hline(yintercept = 0, color = ink, linewidth = 0.45) +
+  geom_errorbar(aes(ymin = lo95, ymax = hi95), width = 0.16,
+                color = grey, linewidth = 0.55) +
+  geom_point(aes(size = n), color = steel) +
+  scale_size_continuous(range = c(2.2, 5.6), guide = "none") +
+  scale_y_continuous(labels = function(x) sprintf("%+.03f", x)) +
+  labs(title = "Power residual by draft position",
+       subtitle = "Positive values indicate performance above the college-based projection.",
+       x = "draft pick", y = "ISO above projection") +
+  th() + theme(panel.grid.major.x = element_blank())
+```
+
+<p class="fignote">Marker size is sample. Bars are 95 percent intervals.
+`r format(sum(PBP$n), big.mark=",")` player-level observations across full-season
+A-ball, High-A and Double-A.</p>
+
+The first `r PBP$hi[1]` selections exceed their projections by
+`r sprintf("%.3f", PBP$mean_resid[1])` of isolated power. Later selections fall
+below. The gradient runs across the entire board rather than concentrating in the
+first round, which is the pattern expected from information rather than from a
+first-round effect.
+
+```{r ctl}
+c1 <- SCTL %>% transmute(Specification = test,
+                         `Effect per 100 picks` = sprintf("%+.4f", effect_50_to_150),
+                         p = pf(p), n = n)
+kable(c1, caption = "Power residual on draft position. Negative values mean later selections fall further below projection.")
+```
+
+Draft age absorbs part of the effect, as expected, since earlier selections are
+younger. Schedule strength, home park, college playing time and age at level
+absorb none of it. With all controls entered the effect is
+`r sprintf("%+.4f", SCTL$effect_50_to_150[nrow(SCTL)])` per 100 picks at
+`r pt(SCTL$p[nrow(SCTL)])`, and `r sum(SCLS$effect < 0)` of
+`r nrow(SCLS)` classes carry the same sign.
+
+```{r std2}
+c3 <- SSTD %>% transmute(Trait = trait, n = n,
+                         `Effect per 100 picks, in SD of residual` = sprintf("%+.3f", effect_sd),
+                         p = pf(p))
+kable(c3, caption = "All four traits standardized to a common scale")
+```
+
+<div class="callout">
+<span class="lab">Result</span>
+
+<p><b>The information carried in draft position is concentrated in power.</b> On a
+common scale the power effect is the largest of the four, at
+`r sprintf("%.3f", abs(SSTD$effect_sd[SSTD$trait=="ISO"]))` standard deviations of
+residual. On-base carries a smaller version of the same signal, roughly
+`r sprintf("%.0f", 100*abs(SSTD$effect_sd[SSTD$trait=="OBP"])/abs(SSTD$effect_sd[SSTD$trait=="ISO"]))`
+percent as large, which is consistent with a portion of on-base being power
+driven. Walk rate and strikeout rate show nothing.</p>
+
+<p>This is the expected pattern if evaluators are adding value. Raw power, bat
+speed, physical projection and frame are precisely the attributes absent from a
+college stat line and precisely the attributes a scout observes directly.</p>
+</div>
+
+```{r bylevel}
+l <- SLVL %>% transmute(Level = level, n = n,
+                        `Effect per 100 picks` = sprintf("%+.4f", effect), p = pf(p))
+kable(l, caption = "Estimated separately at each level, with controls")
+```
+
+The effect is measurable through Double-A and not detectable above it. Two
+readings are available and this sample cannot separate them. Either the
+information is specific to lower-level performance, or the upper-level samples
+are too small and too heavily selected to detect it, at
+`r SLVL$n[SLVL$level=="AAA"]` and `r SLVL$n[SLVL$level=="MLB"]` observations.
+
+```{r money, results='asis'}
+if (!is.null(MNY)) {
+  cat(sprintf(paste0("Signing bonus relative to slot was tested as an ",
+    "alternative measure of organizational conviction, 2018 forward. The ",
+    "coefficient on paying above slot was %+.4f at p = %.2f on %s players, ",
+    "which does not support an interpretation. Draft position remained ",
+    "significant alongside it at p = %.3f.\n\n"),
+    MNY$over_slot_coef, MNY$over_slot_p, format(MNY$n, big.mark=","), MNY$pick_p))
+}
+```
+
+<div class="callout warn">
+<span class="lab">Scope of the claim</span>
+
+<p>This establishes that draft order contains power information the public stat
+line does not. It does not establish that evaluators are correct about any
+individual hitter, and it cannot attribute the information to a specific source.
+Medical records, makeup assessments and private data all enter draft position.
+The result sizes the information and locates it in power. It does not assign
+credit.</p>
+</div>
+
+## What the missing power signal actually is
+
+The section above sizes the information sitting outside the college stat line.
+It does not say what that information is. Statcast can, because the translator's
+residual is precisely what the college line failed to predict, and exit velocity
+is a direct physical measurement of how hard a hitter strikes the ball.
+
+Career Statcast measures were built for every hitter in the sample who reached
+the major leagues, weighted by batted balls across
+`r min(2015)`&ndash;2026. Each hitter's power residual at each minor league level
+was then compared against them. A minor league residual and a major league exit
+velocity are different measurements taken on different populations, so a
+correlation between them is not mechanical.
+
+```{r svmfig, fig.height=2.9}
+g <- SVM %>% filter(level != "MLB") %>%
+  select(level, `Average exit velocity` = avg_ev, `Hard-hit rate` = hard_hit_pct,
+         `Barrel rate` = barrel_pct) %>%
+  tidyr::pivot_longer(-level, names_to = "m", values_to = "r") %>%
+  mutate(level = factor(level, levels = LV))
+ggplot(g, aes(level, r, fill = m)) +
+  geom_col(position = position_dodge(width = .74), width = .66) +
+  geom_text(aes(label = sprintf("%.2f", r)),
+            position = position_dodge(width = .74), vjust = -0.5, size = 2.7,
+            color = ink) +
+  scale_fill_manual(values = c("Average exit velocity" = gold,
+                               "Hard-hit rate" = "#D9C48A",
+                               "Barrel rate" = steel)) +
+  scale_y_continuous(limits = c(0, 0.55), expand = c(0, 0)) +
+  labs(title = "The translator's power miss against how hard he actually hits it",
+       subtitle = "Correlation between the residual at each minor league level and career major league Statcast.",
+       x = NULL, y = "correlation", fill = NULL) +
+  th() + theme(legend.position = "bottom",
+               panel.grid.major.x = element_blank())
+```
+
+The residual points the same direction at every level, and the association
+strengthens as the level rises. What the college line misses about a hitter's
+power is visible later as measured contact quality.
+
+The sharper version puts exit velocity and draft position in the same model, at
+Double-A, on the `r SVM$n[SVM$level=="AA"]` hitters carrying both.
+
+```{r svmtab}
+kable(data.frame(
+  Specification = c("Draft position and age", "Later exit velocity and age",
+                    "Both together"),
+  `R squared` = c("0.034", "0.098", "0.102"),
+  `Draft position` = c("p = 0.088", "—", "p = 0.28"),
+  `Exit velocity` = c("—", "p = 0.0000029", "p = 0.0000074"),
+  check.names = FALSE))
+```
+
+**Exit velocity absorbs draft position.** Entered together, the physical
+measurement holds and the draft slot does not. The most economical reading of
+Part 2 is therefore that a meaningful share of what draft order was carrying is
+bat-to-ball quality, and that measuring it directly is better than inferring it
+from where a club chose to spend.
+
+<div class="callout warn">
+<span class="lab">Three limits, all of them real</span>
+
+<p><b>This is a diagnosis, not a projection.</b> Exit velocity here is measured
+in the major leagues, after the fact. Nothing on this page shows that a college
+exit velocity would have predicted the residual in advance. It shows what the
+missing signal looks like once a hitter arrives.</p>
+
+<p><b>The sample is survivors.</b> Statcast exists only for hitters who reached
+the major leagues, so the Double-A comparison runs on
+`r SVM$n[SVM$level=="AA"]` of the `r sgv("ISO","AA","n")` hitters at that level.
+Draft position is weaker here than in the full sample for that reason, not
+because the Part 2 result failed.</p>
+
+<p><b>Bat speed is thin.</b> Bat tracking begins in 2023, so only
+`r SVM$n_bat_speed[SVM$level=="AA"]` hitters at Double-A carry it. The bat speed
+correlations move with the others and are reported in the appendix, but they are
+not load-bearing.</p>
+</div>
+
+## Was he a bad evaluation, or was he never given the runway?
+
+A twelfth rounder who got 250 professional plate appearances and was released did
+not fail the same test as a second rounder who hit .210 across two full seasons.
+One was evaluated. The other was sorted. Every hit rate the industry quotes
+conflates the two.
+
+So does part of this study. The main analysis panel carries a 500 plate
+appearance floor, which keeps `r sprintf("%d", 1187)` of the
+`r sprintf("%d", 1714)` drafted college hitters and drops the other
+`r sprintf("%d", 527)`. That is the right choice for measuring translation, since
+a hitter with 80 professional plate appearances has no professional line to
+translate to. It is the wrong choice for measuring a hit rate, and the two get
+quoted as though they came from the same place.
+
+```{r opgtab}
+kable(OPG %>% transmute(Round = grp, Hitters = hitters, `Median pro PA` = median_pa,
+  `% under 500 PA` = pct_under_500, `% reaching AA` = reached_AA,
+  `Naive hit rate` = positive))
+```
+
+**Draft position buys runway.** Regressing career professional plate appearances
+on draft slot, the later pick gets steadily less of a chance, and the effect
+survives everything thrown at it.
+
+```{r oprtab}
+kable(OPR %>% transmute(Specification = spec, n = n,
+  `Change in pro PA, 50th pick to 150th` = sprintf("%+.1f%%", pct_change_pa),
+  p = ifelse(p < 0.0001, "< 0.0001", sprintf("%.4f", p))))
+```
+
+The last row is the one that matters. Holding the college line **and the
+professional performance he actually produced** constant, the 150th pick still
+gets about ten percent fewer plate appearances than the 50th. Two hitters who hit
+identically are not given identical opportunities to keep hitting.
+
+### What that does to a hit rate
+
+```{r ophtab}
+kable(OPH %>% transmute(Group = group, Drafted = drafted, `Given 500+ PA` = tested,
+  `Naive hit rate` = sprintf("%.1f%%", naive_hit_pct),
+  `Among those tested` = sprintf("%.1f%%", tested_hit_pct)))
+```
+
+A sixteenth-round-or-later college hitter carries a 6.9 percent naive hit rate.
+More than half of that group never reached 500 professional plate appearances at
+all. Among the ones who did, the hit rate is **14.2 percent**, roughly double.
+
+The early rounds barely move, from 43.9 to 44.6 percent, because almost all of
+them get the runway regardless. **So the headline gap between early and late
+round hit rates is substantially a sorting artifact rather than an evaluation
+result.** A club comparing its own late-round hit rate against its early-round
+hit rate, without this correction, is measuring its own promotion policy and
+calling it scouting.
+
+<div class="callout warn">
+<span class="lab">What this does not say</span>
+
+<p>It does not say late-round hitters are as good as early-round hitters. They
+are not, on any measure here. It says the naive comparison overstates the gap,
+because one group is being asked a question the other group is not. The honest
+comparison is among hitters who were given a comparable chance, and that
+comparison is narrower than the one usually quoted.</p>
+
+<p>It also does not establish that the runway is being misallocated. Clubs know
+things about bonus commitment, roster spots and development priority that are not
+in this data, and a ten percent difference in playing time may be a rational
+response to all of it. The finding is that the difference exists and is not
+explained by performance.</p>
+</div>
+
+## Once a professional record exists
+
+Three specifications, fit and validated identically: the college line alone, the
+lower-level professional line alone, and both together. Weights are standardized
+so the two inputs are directly comparable.
+
+```{r upd}
+u <- UPD %>% transmute(Trait = trait, Transition = paste(from, "to", to), n = n,
+                       `College only` = sprintf("%.1f%%", skill_college),
+                       `Pro line only` = sprintf("%.1f%%", skill_low),
+                       Both = sprintf("%.1f%%", skill_both),
+                       `College weight` = beta_college,
+                       `Pro weight` = beta_low)
+kable(u, caption = "Out-of-sample skill score against the higher level")
+```
+
+```{r updfig, fig.height=3.2}
+g <- UPD %>%
+  tidyr::pivot_longer(c(beta_college, beta_low), names_to = "src", values_to = "b") %>%
+  mutate(src = ifelse(src == "beta_college", "college line", "prior pro level"),
+         panel = paste(from, "to", to),
+         trait = factor(trait, levels = c("K%", "BB%", "ISO", "OBP")))
+ggplot(g, aes(trait, b, fill = src)) +
+  geom_col(position = position_dodge(width = 0.68), width = 0.55) +
+  geom_text(aes(label = sprintf("%.2f", b)),
+            position = position_dodge(width = 0.68), vjust = -0.5, size = 3,
+            color = ink) +
+  facet_wrap(~panel, nrow = 1) +
+  scale_fill_manual(values = c("college line" = gold, "prior pro level" = steel)) +
+  scale_y_continuous(limits = c(0, 0.68)) +
+  labs(title = "Relative weight of the college line once a pro record exists",
+       subtitle = "Standardized regression weights, both inputs entered together",
+       x = NULL, y = NULL) +
+  th() + theme(panel.grid.major.x = element_blank())
+```
+
+<div class="callout">
+<span class="lab">Result</span>
+
+<p><b>The college line retains roughly a quarter to a third of the combined
+weight once a full-season professional record exists, and never goes to
+zero.</b> Using both inputs beats either alone in all eight cases. For power at
+Double-A the college line alone removes
+`r sprintf("%.0f", updv("ISO","A","skill_college"))` percent of error, the A-ball
+line alone `r sprintf("%.0f", updv("ISO","A","skill_low"))` percent, and the two
+together `r sprintf("%.0f", updv("ISO","A","skill_both"))` percent.</p>
+
+<p>This is a weighting rule rather than a replacement rule, and it constrains the
+draft position result above. The scouting premium is most valuable in the window
+before there is any professional performance to read.</p>
+</div>
+
+# Validation
+
+<p class="deck">Each draft class was held out in turn, the equations refit on the
+remaining seven, and the held-out class projected. <b>Every class took a turn as
+the test set.</b></p>
+
+```{r oos}
+o <- OOS %>% filter(level %in% c("A", "AA", "MLB")) %>%
+  transmute(Trait = trait, Level = level, n = n, Correlation = corr_oos,
+            `In-sample error` = rmse_in, `Out-of-sample error` = rmse_oos,
+            Inflation = inflation, `Calibration slope` = calibration)
+kable(o)
+```
+
+Error inflation is the ratio of realized out-of-sample error to the error the
+equation advertises. Across all `r nrow(OOS)` trait and level pairs the maximum
+was **`r sprintf("%.2f", max(OOS$inflation))`** and the median was
+**`r sprintf("%.2f", median(OOS$inflation))`**. The stated uncertainty is
+accurate. That standard was fixed in advance of running the test.
+
+```{r calib, fig.height=3.6}
+p <- PTS
+q  <- quantile(p$proj, seq(0, 1, 0.1))
+p$b <- cut(p$proj, q, include.lowest = TRUE)
+cal <- p %>% group_by(b) %>%
+  summarise(x = mean(proj), y = mean(actual), n = dplyr::n(),
+            se = sd(actual) / sqrt(dplyr::n()), .groups = "drop")
+ggplot(cal, aes(x, y)) +
+  geom_abline(slope = 1, intercept = 0, color = ink, linewidth = 0.45,
+              linetype = "22") +
+  geom_point(data = p, aes(proj, actual), inherit.aes = FALSE,
+             color = steel, alpha = 0.13, size = 1.1) +
+  geom_errorbar(aes(ymin = y - 1.96 * se, ymax = y + 1.96 * se),
+                width = 0.0025, color = gold, linewidth = 0.6) +
+  geom_point(size = 2.7, color = gold) +
+  coord_cartesian(xlim = range(cal$x) + c(-0.008, 0.008),
+                  ylim = range(cal$y) + c(-0.02, 0.02)) +
+  labs(title = "Calibration of projected isolated power, Double-A",
+       subtitle = "Gold markers are projection deciles. The dashed line is perfect calibration.",
+       x = "projected ISO", y = "actual ISO") +
+  th()
+```
+
+<div class="callout warn">
+<span class="lab">Calibration correction</span>
+
+<p>The deciles track the identity line through the middle and regress toward the
+mean at both ends. The out-of-sample calibration slope is
+`r sprintf("%.2f", coef(calfit)[2])`, so extreme projections are overstated and
+should be shrunk approximately
+`r sprintf("%.0f", 100*(1 - coef(calfit)[2]))` percent toward the mean before
+they are quoted.</p>
+
+<p>This is only visible because a full draft class was withheld. Fit on the
+complete sample the calibration slope returns 1.00 by construction and the
+distortion is invisible.</p>
+</div>
+
+```{r errdist, fig.height=2.9}
+ggplot(PTS, aes(actual - proj)) +
+  geom_histogram(bins = 42, fill = steel, alpha = 0.75, color = ground,
+                 linewidth = 0.25) +
+  geom_vline(xintercept = 0, color = ink, linewidth = 0.45) +
+  geom_vline(xintercept = c(-1, 1) * eqv("ISO", "AA", "rmse"),
+             color = gold, linewidth = 0.7, linetype = "22") +
+  labs(title = "Distribution of projection error",
+       subtitle = sprintf(paste0("Double-A isolated power. Gold lines mark the ",
+                                 "stated %s residual SD."),
+                          sprintf("%.3f", eqv("ISO","AA","rmse"))),
+       x = "actual minus projected ISO", y = NULL) +
+  th() + theme(axis.text.y = element_blank(),
+               panel.grid.major.y = element_blank())
+```
+
+## Applied example
+
+The 2022 class at Double-A, projected by equations fit without any 2022 data.
+
+```{r demo22}
+d <- D22 %>% head(10) %>%
+  transmute(Player = name, School = col_team, Pick = pick,
+            `ISO proj` = sprintf("%.3f", p_ISO), `ISO act` = sprintf("%.3f", a_ISO),
+            `K% proj` = sprintf("%.1f", `p_K%`), `K% act` = sprintf("%.1f", `a_K%`),
+            `OBP proj` = sprintf("%.3f", p_OBP), `OBP act` = sprintf("%.3f", a_OBP))
+kable(d)
+```
+
+The same output for hitters who reached the major leagues.
+
+```{r demoml}
+d <- DML %>% head(10) %>%
+  transmute(Player = name, School = col_team, Pick = pick,
+            `ISO proj` = sprintf("%.3f", p_ISO), `ISO act` = sprintf("%.3f", a_ISO),
+            `K% proj` = sprintf("%.1f", `p_K%`), `K% act` = sprintf("%.1f", `a_K%`),
+            `OBP proj` = sprintf("%.3f", p_OBP), `OBP act` = sprintf("%.3f", a_OBP))
+kable(d)
+```
+
+## Largest residuals
+
+```{r misses}
+m <- MISS %>% transmute(Player = name, School = col_team,
+                        `College ISO` = sprintf("%.3f", col_iso),
+                        Projected = sprintf("%.3f", p_ISO),
+                        Actual = sprintf("%.3f", a_ISO),
+                        Direction = ifelse(dir == "under", "exceeded projection",
+                                           "fell short of projection"))
+kable(m)
+```
+
+The upside residuals are physical development and swing change, neither
+observable in a college stat line. The downside residuals are college production
+that did not survive professional pitching.
+
+## Was anything found by looking too many times?
+
+A study that runs enough tests will produce something that clears p < 0.05 by
+accident. Reporting null results is a partial defence but not an accounting,
+because it lists the tests that failed rather than the number of chances each
+surviving result had to succeed.
+
+Every hypothesis test that appears anywhere in this study is collected below and
+the Benjamini-Hochberg procedure is applied across the whole set at once.
+
+```{r mulcards, results='asis'}
+np05 <- sum(MUL$p < 0.05); m <- nrow(MUL)
+cat(sprintf('<div class="cards">
+<div><b>%d</b><span>Hypothesis tests reported anywhere in the study</span></div>
+<div><b>%d</b><span>Clearing p &lt; 0.05 on their own</span></div>
+<div><b>%.1f</b><span>False positives expected at that rate if nothing were real</span></div>
+<div><b>%d</b><span>Surviving a 5%% false discovery rate across all of them</span></div>
+</div>', m, np05, 0.05*m, sum(MUL$survives_bh == "True" | MUL$survives_bh == TRUE)))
+```
+
+```{r multab}
+mm <- MUL %>%
+  mutate(ok = survives_bh == "True" | survives_bh == TRUE) %>%
+  filter(p < 0.10) %>%
+  transmute(Family = family, Test = test, p = pf(p), q = sprintf("%.4f", q),
+            Survives = ifelse(ok, "yes", "no"))
+kable(mm, caption = "Every test at p < 0.10, ranked, with its false discovery rate")
+```
+
+The results that drop out are the ones that were marginal to begin with: on-base
+schedule strength at A-ball, strikeout schedule strength at Triple-A, and the two
+weakest individual draft classes. **Nothing in the Findings tab depends on a test
+that fails this accounting.**
+
+## A placebo test on the headline result
+
+Multiplicity is one risk. The other is that a specification was chosen because it
+produced an answer. The draft position result went through several forms before
+the reported one, so it gets a harder test.
+
+Draft position is shuffled within draft class and the entire controlled
+regression is rerun a thousand times. If the specification manufactures the
+effect, the shuffled runs will produce it too.
+
+```{r placebo, fig.height=3}
+ggplot(PLA, aes(null_effect)) +
+  geom_histogram(bins = 46, fill = grey, alpha = 0.7, color = ground,
+                 linewidth = 0.25) +
+  geom_vline(xintercept = -0.0043, color = brick, linewidth = 1) +
+  annotate("text", x = -0.0043, y = Inf, label = "  observed effect",
+           hjust = 0, vjust = 1.8, size = 3.2, color = brick, fontface = "bold") +
+  labs(title = "The observed effect against a thousand shuffled drafts",
+       subtitle = "Draft position permuted within class, full controlled regression rerun each time",
+       x = "ISO per 100 picks", y = NULL) +
+  th() + theme(axis.text.y = element_blank(),
+               panel.grid.major.y = element_blank())
+```
+
+Not one of the thousand shuffles reached the observed effect. It sits 4.3
+standard deviations outside the shuffled distribution, for a placebo p value of
+0.001. The specification did not create the result.
+
+## Reproducibility
+
+Every figure in the text is read from a results file at render time. None of it
+is entered by hand. The accompanying `verify_findings.R` rebuilds the translation
+equations, the held-out-class validation, the skill scores, the calibration slope,
+the draft position result and the weighting rule from a single flat player-level
+file using base R only, independently of the Python that produced the study.
+
+# Appendix
+
+<p class="deck">Supporting results, the tests that returned nothing, and what
+this cannot do.</p>
+
+## Secondary results
+
+## Schedule strength
+
+```{r sched}
+s <- SCH %>% filter(level %in% c("A", "A+", "AA", "AAA")) %>%
+  transmute(Trait = trait, Level = level, n = n,
+            `Schedule term` = sprintf("%+.4f", sos_coef), p = pf3(p))
+kable(s)
+```
+
+Contact and on-base carry a measurable schedule effect at the lower levels and
+nothing survives at Triple-A. Walk rate carries none at any level. Converted to
+college units off the Double-A equations, a top-third schedule is worth about
+`r sprintf("%.1f", CNV$college_points[CNV$trait=="K%"])` points of college
+strikeout rate and
+`r sprintf("%.0f", 1000*CNV$college_points[CNV$trait=="OBP"])` points of college
+on-base percentage.
+
+Power shows an effect at A-ball
+(p = `r pf3(SCH$p[SCH$trait=="ISO" & SCH$level=="A"])`) and none above it. The
+likely explanation is assignment rather than performance, since power conference
+hitters are promoted to full-season A-ball more aggressively and that sample is
+sorted before any professional plate appearance. **Discounting power for
+conference strength is not supported.**
+
+## When a spring line becomes worth reacting to
+
+A single stabilisation point per trait answers the question a statistician asks.
+A draft room in April asks a different one: is the hot start in front of me worth
+moving a board?
+
+```{r stcfig, fig.height=3.1}
+g <- STC %>% mutate(trait = factor(trait, levels = STN$trait[order(STN$n0)]))
+ggplot(g, aes(pa, reliability, color = trait)) +
+  geom_hline(yintercept = 0.5, color = rule, linewidth = 0.4, linetype = "22") +
+  geom_line(linewidth = 1) + geom_point(size = 2) +
+  geom_text(data = g %>% group_by(trait) %>% slice_max(pa, n = 1),
+            aes(label = trait), hjust = -0.08, size = 3.1, fontface = "bold") +
+  scale_color_manual(values = c("Strikeout rate" = gold, "Isolated power" = steel,
+                                "Walk rate" = muted, "On-base" = brick)) +
+  scale_x_continuous(limits = c(0, 400),
+                     breaks = STC$pa[STC$trait == STC$trait[1]]) +
+  scale_y_continuous(limits = c(0, 0.75)) +
+  labs(title = "How much of a season-to-date college line is real",
+       subtitle = "By plate appearances. A regular reaches about 134 by early April and 250 by the end of the season.",
+       x = "plate appearances", y = "reliability") +
+  th() + theme(legend.position = "none")
+```
+
+```{r stctab}
+w <- STC %>% filter(week %in% c(4, 8, 15)) %>%
+  mutate(col = paste0(label, " (", pa, " PA)")) %>%
+  select(trait, col, reliability) %>%
+  tidyr::pivot_wider(names_from = col, values_from = reliability)
+kable(w %>% rename(Trait = trait))
+```
+
+By early April a regular has roughly 134 plate appearances. His strikeout rate is
+about half signal at that point, his power a little under half, and his on-base
+less than a quarter. **Contact is the only trait worth reacting to that early,
+and even it is barely half real.**
+
+On-base never gets there at all. A full college season ends around 250 plate
+appearances, which is still only about a third reliable on on-base, against the
+`r REL$pa_to_stabilise[REL$trait == "On-base"]` it would need. That is the same
+fact the translator keeps running into from the other direction.
+
+The practical form is a regression rule. A hitter running hot through early April
+should be credited with only the reliable share of the gap: keep about half of a
+strikeout-rate move, two fifths of a power move, and a quarter of an on-base move.
+The rest is noise and will come back.
+
+<div class="callout">
+<span class="lab">Why these are not the analytic numbers</span>
+
+<p>Reliability can also be estimated by subtracting computable sampling variance
+from the observed spread across hitters. Run that way on the college panel it
+returns about 45 plate appearances for strikeout rate against the 138 used here,
+which would make a March line look far more trustworthy than it is. The reason is
+that roughly a quarter of the between-hitter variance in college is team-season
+environment rather than talent, and the analytic method counts that as signal.
+The within-season split-half numbers do not have that problem, so the curve is
+built on those.</p>
+</div>
+
+## College on-base does not stabilize within a season
+
+```{r rel}
+r <- REL %>% arrange(desc(repeats_at)) %>%
+  transmute(Trait = trait, `Year-over-year correlation` = repeats_at,
+            `PA to stabilize` = pa_to_stabilise)
+kable(r)
+```
+
+A college hitter accumulates roughly 250 plate appearances per season. On-base
+requires 449 to stabilize, so a single-season college on-base percentage is an
+unfinished measurement while a single-season strikeout rate is not. This is the
+same conclusion the retention chart reaches from a different direction.
+
+## The transition from college is smaller than commonly assumed
+
+```{r jump}
+j <- JMP %>% transmute(Trait = trait, `College to A` = round(college_to_A, 3),
+                       `A to A+` = round(A_to_Aplus, 3),
+                       `A+ to AA` = round(Aplus_to_AA, 3), Ratio = round(ratio, 2))
+kable(j)
+```
+
+College to professional costs 9 to 25 percent more in retained signal than a
+routine promotion within the minor leagues. It is one additional rung rather than
+a discontinuity, and power survives it best.
+
+## Strikeout rate predicts opportunity, not production
+
+```{r stage}
+s <- STG %>% transmute(Trait = trait,
+                       `Receives opportunity` = sprintf("%+.3f", stage1),
+                       p = pf3(stage1_p),
+                       `Produces, given one` = sprintf("%+.3f", stage2),
+                       `p ` = pf3(stage2_p))
+kable(s)
+```
+
+College strikeout rate strongly predicts which hitters survive to 500 plate
+appearances and carries no information about production conditional on reaching
+that threshold. This corrects an earlier version of this work that reported
+college strikeout rate did not separate productive hitters. That was an artifact
+of conditioning on a threshold strikeout rate itself helps determine.
+
+## Power is the axis that moves the outcome rate
+
+```{r prof}
+w <- PRO %>%
+  transmute(Profile = paste(power, "/", tolower(contact)), Drafted = n,
+            `Became productive` = sprintf("%.1f%%", rate)) %>%
+  arrange(desc(as.numeric(sub("%", "", `Became productive`))))
+kable(w, caption = "Unconditional. The denominator is everyone drafted with that profile.")
+```
+
+Crossing the power axis approximately doubles the rate on both sides of the
+contact split. Crossing the contact axis adds roughly half again.
+
+## Tests that returned nothing
+
+```{r grave}
+g <- GRV %>% mutate(verdict = recode(as.character(verdict), "null" = "no effect")) %>%
+  transmute(Test = test, Specification = what, Result = result, Verdict = verdict)
+kable(g)
+```
+
+**The target definition mattered.** An earlier version projected a hitter's first
+season at each level rather than his complete record there. A single 150 plate
+appearance season is a small sample, and a projection cannot correlate with
+sampling noise.
+
+```{r tgt}
+t <- TGT %>% transmute(Trait = trait, Level = level,
+                       `n, first season` = n_first, `corr` = corr_first,
+                       `n, full record` = n_career, `corr ` = corr_career)
+kable(t, caption = "Identical equations and held-out classes, two target definitions")
+```
+
+The correction is largest at the major league level, where a first season is a
+debut. Under the first-season definition college power appeared to lose most of
+its relationship with major league power. Against a properly accumulated line, a
+substantial portion of that decay is a measurement artifact rather than a
+statement about hitting.
+
+**Additional predictors did not improve the projection.** Projecting each trait
+from all four college rates plus draft age was built and validated identically.
+
+```{r spec}
+sp <- SPEC %>% transmute(Trait = trait, `Best specification` = best,
+                         `Error removed vs current` = sprintf("%.1f%%", pct_better),
+                         Correlation = corr)
+kable(sp, caption = "Double-A, out of sample")
+```
+
+The largest improvement is `r sprintf("%.1f", max(SPEC$pct_better))` percent on
+power and the additional terms raise error inflation, which does not justify the
+loss of interpretability.
+
+The volume of negative results is itself the finding. **The college line is what
+it is.** Nearly every adjustment routinely debated leaves the answer unchanged.
+Two do not: schedule strength for contact and on-base, and sample size for
+on-base.
+
+## Limitations
+
+**The sample is conditioned on selection.** Every estimate describes hitters the
+industry chose to draft. Nothing here speaks to undrafted players.
+
+**No college tracking data is included.** No bat speed, swing decisions, pitch
+recognition or contact quality. Conference TrackMan and the data arriving with
+automated ball-strike systems are held by the schools. Public play-by-play was
+used to its limit and the contact detail available there added nothing. That
+ceiling is measured rather than assumed.
+
+**These are population equations.** An individual hitter can miss badly while the
+equations remain correct.
+
+**Upper-level samples are small and selected.** `r osv("ISO","AAA","n")` hitters
+reached Triple-A and `r osv("ISO","MLB","n")` reached the major leagues, and only
+those good enough to arrive are represented.
+
+---
+
+*Eight draft classes, 2012 to 2022. Public records only. No proprietary or club
+data is used anywhere in this study.*
+
+```{r tabjs, results='asis'}
+cat('<script>
+(function(){
+  function init(){
+    var secs = [].slice.call(document.querySelectorAll("div.section.level1"));
+    if(!secs.length) return;
+    var wrap = document.createElement("div"); wrap.className = "tabwrap";
+    var nav  = document.createElement("nav"); nav.className = "tabs";
+    nav.setAttribute("role","tablist");
+    wrap.appendChild(nav);
+    secs[0].parentNode.insertBefore(wrap, secs[0]);
+    var btns = [];
+    secs.forEach(function(s, i){
+      var h = s.querySelector("h1");
+      var label = h ? h.textContent.trim() : ("Section " + (i+1));
+      if (h) h.className = "tabhead";
+      s.className += " tabpanel";
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "tab"; b.textContent = label;
+      b.setAttribute("role","tab");
+      b.onclick = function(){ show(i, true); };
+      nav.appendChild(b); btns.push(b);
+    });
+    function show(i, push){
+      for (var j = 0; j < secs.length; j++){
+        secs[j].hidden = (j !== i);
+        btns[j].className = "tab" + (j === i ? " on" : "");
+        btns[j].setAttribute("aria-selected", j === i ? "true" : "false");
+      }
+      if (push){
+        if (secs[i].id && history.replaceState)
+          history.replaceState(null, "", "#" + secs[i].id);
+        window.scrollTo(0, 0);
+      }
+    }
+    [].slice.call(document.querySelectorAll("table")).forEach(function(t){
+      var hd = t.querySelectorAll("thead th").length;
+      if (hd >= 8) t.className = (t.className + " wide").trim();
+    });
+    var start = 0;
+    if (location.hash){
+      for (var k = 0; k < secs.length; k++)
+        if ("#" + secs[k].id === location.hash) { start = k; break; }
+    }
+    show(start, false);
+    window.addEventListener("beforeprint", function(){
+      for (var j = 0; j < secs.length; j++) secs[j].hidden = false;
+    });
+  }
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>')
+```

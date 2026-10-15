@@ -1,0 +1,25 @@
+trait,week,label,pa,reliability
+Strikeout rate,2,late February,33,0.195
+Strikeout rate,4,early March,67,0.326
+Strikeout rate,6,late March,100,0.421
+Strikeout rate,8,early April,134,0.492
+Strikeout rate,11,late April,184,0.571
+Strikeout rate,15,end of the season,250,0.645
+Isolated power,2,late February,33,0.143
+Isolated power,4,early March,67,0.25
+Isolated power,6,late March,100,0.334
+Isolated power,8,early April,134,0.4
+Isolated power,11,late April,184,0.479
+Isolated power,15,end of the season,250,0.556
+Walk rate,2,late February,33,0.104
+Walk rate,4,early March,67,0.188
+Walk rate,6,late March,100,0.257
+Walk rate,8,early April,134,0.316
+Walk rate,11,late April,184,0.389
+Walk rate,15,end of the season,250,0.464
+On-base,2,late February,33,0.069
+On-base,4,early March,67,0.13
+On-base,6,late March,100,0.182
+On-base,8,early April,134,0.229
+On-base,11,late April,184,0.29
+On-base,15,end of the season,250,0.358

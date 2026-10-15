@@ -1,0 +1,9 @@
+test,what,result,verdict
+Multi-season trajectory,"Career line, prior season, year-over-year change, volatility, career-year flag",Baseline 0.715. Nothing improved it.,null
+Reliability-weighted shrinkage,Shrink each trait toward the mean in proportion to how noisy it is,"-0.004 AUC, P(better) 0.06",null
+College park factors,"Built 2,717 team-season park factors from home and road scoring","Signs flip across levels, error unmoved",null
+Play-by-play contact detail,"Swinging vs looking strikeouts, swing rate, whiff per swing","Swinging K% no better than season K%. Whiff per swing +0.031, p=0.84",null
+Competition beyond draft position,RPI and opponent pitching added to a success model,0.702 to 0.703,null
+Trait persistence ranking,Which college trait carries over best,"Raw ranking was a measurement-noise ranking. Disattenuated, all four persist at 0.70 to 0.89",killed under testing
+Pro pitch case study,Statcast on the biggest model misses,"8 of 20 failures have any pitch record, 3 a usable one. Separation dissolves under a minimum-sample rule",unobservable
+Listed weight,Height and weight added to the model,"Height adds nothing, weight adds a lot, but weight is refreshed during a pro career","flagged, not used"

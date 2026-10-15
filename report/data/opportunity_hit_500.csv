@@ -1,0 +1,5 @@
+runway_pa,group,drafted,tested,naive_hit_pct,tested_hit_pct
+500,rounds 1-5,312,307,43.9,44.6
+500,rounds 6-15,601,494,16.1,19.6
+500,rounds 16+,801,386,6.9,14.2
+500,all,1714,1187,16.9,24.3
