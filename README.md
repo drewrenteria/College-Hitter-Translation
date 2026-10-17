@@ -10,6 +10,9 @@ majors.
 findings, the 2027 watchlist, the translator with a live calculator, what scouting adds,
 validation, and an appendix.
 
+![The study page, Findings tab](screenshots/01-findings.png)
+*The Findings tab. Each headline result was validated on draft classes the equations never saw.*
+
 ---
 
 ## The short version
@@ -35,12 +38,40 @@ supported.
 performance constant, the 150th pick still gets about 10% fewer career plate appearances
 than the 50th. Comparing hitters on equal runway roughly doubles the late-round hit rate.
 
+## What a draft room should do with this
+
+- **Trust college strikeout rate.** It keeps three quarters of its edge at Double-A.
+- **Discount college on-base and power hard.** A 70-point college on-base gap is worth
+  about 17 points at Double-A.
+- **Adjust contact and on-base for schedule below Triple-A. Do not adjust power for
+  conference at any level.**
+- **Treat the equations as a population tool.** The slopes are well estimated, but an
+  individual projection is noisy. Shrink extreme projections about 13% toward the mean.
+- **Keep the college record at about one third of the weight once a full pro season
+  exists.** Don't throw it out, and don't weight it equally.
+- **Compare late-round hit rates on equal runway.** Otherwise the comparison measures
+  promotion policy, not scouting.
+
+## The translator
+
+Type in a college line and the schedule it came against, and the page returns the line
+that profile has historically produced at each level, with the expected miss on an
+individual hitter. The equations are also in
+[`report/translate.R`](report/translate.R) and
+[`report/data/translation_equations.csv`](report/data/translation_equations.csv).
+
+![The translator calculator](screenshots/02-translator.png)
+*The live calculator on the translator tab. The last column is the expected miss on one hitter.*
+
 ## The 2027 watchlist
 
 A dated, frozen list of 1,213 college hitters eligible for the 2027 draft, ranked by
 projected Double-A offense and split into tiers (A 25, B 50, C 75). It was fixed on
 **2026-09-10** with a grading rule written down in advance. The full list is
 [`report/data/watchlist_2027.csv`](report/data/watchlist_2027.csv).
+
+![The 2027 watchlist](screenshots/03-watchlist.png)
+*The watchlist tab: tier summary and the top of the list, dated before any of these hitters were drafted.*
 
 - **Checkpoint one, July 2027.** Rank correlation between tier and draft selection.
 - **Checkpoint two, around 2031.** Projected versus actual Double-A offense.
@@ -74,6 +105,7 @@ the page, the page is wrong.
 | `pipeline/` | Analysis scripts, in run order below |
 | `deck/` | 15-slide presentation and one-page brief, with the scripts that build them |
 | `research/` | Methods and results in full, data sources, build notes, next steps |
+| `screenshots/` | The images in this README |
 
 Pipeline run order: `rebuild_v3` → `ceiling` → `update_test` → `export_v3` → `offindex`
 → `sos_recent` → `watchlist27` → `multiplicity` → `attenuation` → `savant_mechanism` →

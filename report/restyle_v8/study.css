@@ -67,7 +67,7 @@ letter-spacing:-.012em; line-height:1.25; text-wrap:balance;
 .level1>h1 + .level2 > h2, .level1>h1 + div > h2{border-top:none; padding-top:0; margin-top:22px}
 h3{margin:30px 0 5px; font-size:16px; font-weight:700;
 font-variation-settings:"wdth" 88; letter-spacing:-.004em; color:var(--ink)}
-.lede h1, h1.title{border-top:none; padding-top:0}
+.lede h1{border-top:none; padding-top:0} h1.title{border-top:none}
 
 p{margin:0 0 13px; max-width:60ch}
 ul,ol{max-width:60ch; padding-left:19px}

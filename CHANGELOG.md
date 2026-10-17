@@ -1,5 +1,8 @@
 # Changelog
 
+**Oct 15, 2026.** README screenshots and a decisions section. Fixed the page header,
+where a later style rule removed the title band's top padding.
+
 **v8, Oct 7, 2026.** Study page restyle: one typeface (Archivo, embedded), asymmetric
 grid with a margin rail, oxblood accent, rebuilt summary blocks. Page size down from
 2.1 MB to 1.84 MB. Content unchanged.
