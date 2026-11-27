@@ -15,7 +15,7 @@ validation, and an appendix.
 
 ---
 
-## The short version
+## Summary
 
 **Contact travels. Almost nothing else does.** At Double-A, a hitter keeps about 75% of
 his college strikeout rate relative to the league, but only 30% of his walk rate and
