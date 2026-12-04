@@ -1,6 +1,6 @@
 const pptxgen = require('pptxgenjs');
 
-// ---- palette: Pirates black and gold --------------------------------------
+// ---- palette: black and gold -----------------------------------------------
 const BLK = '18181B', GOLD = 'FDB827', DGOLD = 'A87400';
 const WHT = 'FFFFFF', INK = '14110E', MUT = '6E665A', RULE = 'E0D9CB';
 const STEEL = '15618F', GREY = '8B8377', BRICK = '9E3B2C';
@@ -721,5 +721,5 @@ s.addText('ANDREW RENTERIA   ·   SEPTEMBER 2026', { x: M, y: 6.7, w: 11.93, h: 
   charSpacing: 1.2 });
 s.addNotes('Close on the ask. The public version stays shareable and is the portfolio piece. The tracking extension becomes an internal memo.\n\nWHY THE ASK IS SPECIFICALLY EXIT VELOCITY: the study does not just size the missing power signal, it identifies it. Public Statcast shows the translator\u2019s miss lines up with measured contact quality at every level, and that exit velocity absorbs draft position when both are entered together. So the request is not a hunch about what might help. It is the direct measurement of the thing the residual is already pointing at.\n\nIf the answer is no, the study still stands on what it has, and I would rather hear where the argument is weakest.');
 
-p.writeFile({ fileName: '/root/cht2/deck/college_hitter_translation.pptx' })
+p.writeFile({ fileName: 'college_hitter_translation.pptx' })
  .then(f => console.log('wrote', f));

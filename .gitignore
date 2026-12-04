@@ -30,3 +30,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Deck: stale, superseded by the study page, and kept out of the public repo
+deck/

@@ -555,7 +555,9 @@ defended.
 
 <p><b>Draft eligibility is inferred, not known.</b> The 2026 season file carries
 no class field. Checking inferred class against the 2026 draft, where the league
-does publish it, the inference is right roughly half the time because of
+does publish it, the inference is right
+`r sprintf("%.0f", 100 * WLM$class_check_acc)` percent of the time
+(n = `r WLM$class_check_n`) because of
 transfers, junior college arrivals and redshirts. The list is therefore everyone
 still in school rather than a clean 2027 class, and the grading rule scores
 whoever is actually selected.</p>
@@ -1023,8 +1025,8 @@ it.</p>
 
 # What scouting adds
 
-<p class="deck">Roughly half the attainable power signal is missing from the
-college line. <b>This tests whether the industry already has it, and how long it
+<p class="deck">`r sprintf("%.0f", 100 - sgv("ISO","AA","share_pct"))` percent of
+the attainable power signal is missing from the college line. <b>This tests whether the industry already has it, and how long it
 stays useful.</b></p>
 
 ## Draft position

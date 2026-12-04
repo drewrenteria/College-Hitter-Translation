@@ -6,11 +6,14 @@ Built on public data only: 1,714 drafted college hitters from eight mature draft
 (2012 to 2015, 2017, 2018, 2021, 2022), followed through every level from Single-A to the
 majors.
 
-**Read the study:** open [`docs/index.html`](docs/index.html) in a browser. Six tabs:
-findings, the 2027 watchlist, the translator with a live calculator, what scouting adds,
-validation, and an appendix.
+**[Open the study &rarr;](https://drewrenteria.github.io/college-hitter-translation/)**
 
-![The study page, Findings tab](screenshots/01-findings.png)
+Six tabs: findings, the 2027 watchlist, the translator with a working calculator, what
+scouting adds, validation, and an appendix. One self-contained page, no install, no
+account. It is also committed here as [`docs/index.html`](docs/index.html) and rebuilds
+from [`report/study.Rmd`](report/study.Rmd).
+
+[![The study page, Findings tab](screenshots/01-findings.png)](https://drewrenteria.github.io/college-hitter-translation/)
 *The Findings tab. Each headline result was validated on draft classes the equations never saw.*
 
 ---
