@@ -94,19 +94,19 @@ Rscript verify_findings.R
 
 Base R, no packages. Rebuilds the headline results from the flat files in
 `report/data/`: the translation equations, held-out class validation, calibration, the
-draft-position result, the college-versus-pro weighting rule, the 7-of-7 tier back test,
-the attenuation decomposition, the Statcast check, the schedule adjustment, the
-in-season reliability curve and the runway analysis. If a number there does not match
-the page, the page is wrong.
+draft-position result, the college-versus-pro weighting rule, the 7-of-7 tier
+separation check, the attenuation decomposition, the Statcast check, the schedule
+adjustment, the in-season reliability curve and the runway analysis. It also re-derives
+the watchlist back test from the published counts. If a number there does not match the
+page, the page is wrong.
 
 ## What is in this repo
 
 | Folder | Contents |
 |---|---|
-| `docs/` | The study page as published (v8, Oct 2026) |
+| `docs/` | The study page as published |
 | `report/` | Study source (`study.Rmd`), the translator (`translate.R`), the verifier, and the data behind every table and figure |
 | `pipeline/` | Analysis scripts, in run order below |
-| `deck/` | 15-slide presentation and one-page brief, with the scripts that build them |
 | `research/` | Methods and results in full, data sources, build notes, next steps |
 | `screenshots/` | The images in this README |
 
@@ -117,17 +117,18 @@ Pipeline run order: `rebuild_v3` → `ceiling` → `update_test` → `export_v3`
 
 ## What is not here yet
 
-The original working environment was lost in October 2026. Everything here was
-recovered from a September 13 snapshot and the published study page. Gaps:
+The original working environment was lost in October 2026. The source here was rebuilt
+in December from a September 13 snapshot and the published page, so `report/study.Rmd`
+now renders the page as published. Two gaps remain:
 
 - **The raw data and the scripts that pulled it.** The pipeline scripts expect those
   pulls and still carry the original file paths, so they document the method but do not
   run end to end yet. Raw data will not be redistributed. The rebuilt pull scripts will
   fetch it from the original sources.
-- **The watchlist back-test script.** Its summary tables are in `report/data/`, and
-  `verify_findings.R` does not rebuild them yet.
-- **The v8 restyle in the source.** `report/study.Rmd` renders the September look. The
-  two recovered v8 files are in `report/restyle_v8/`.
+- **An independent rebuild of the watchlist back test.** Its summary tables are in
+  `report/data/`, and `verify_findings.R` re-derives the rates and the odds ratio from
+  those counts. That catches a transcription error between the pipeline and the page. It
+  does not recompute the back test from the draft records.
 
 See [`research/next-steps.md`](research/next-steps.md).
 
