@@ -129,15 +129,18 @@ project <- function(trait, level, college, schedule = 0.5) {
 }
 ```
 
-<div class="lede">
-<h1>What a college bat is actually worth</h1>
-<p>Draft rooms argue the same point every spring. A hitter posts a .450 on-base
-percentage in college, one side reads a skill and the other reads the schedule.
-The disagreement is real and it has never been settled with a number.</p>
-<p>This produces the number. Given a college line it returns what that line has
-historically become at each level of professional baseball, how much of the
-original edge survives, and how much error to expect on an individual hitter.</p>
-</div>
+```{r lede, results='asis'}
+cat(sprintf('<div class="lede">
+<h1>How college hitting statistics convert to professional performance</h1>
+<p>This study measures how much of a college hitter&#8217;s statistical edge
+survives into professional baseball. Eight draft classes, %s drafted four-year
+college hitters, four traits, five levels.</p>
+<p>Given a college line, the equations return the professional line it has
+historically produced at each level, the share of the original edge that
+survives, and the expected error on an individual hitter. Every equation is fit
+on seven draft classes and scored on the eighth.</p>
+</div>', format(sum(SAMP$drafted), big.mark = ",")))
+```
 
 ```{r cards, results='asis'}
 cat(sprintf('<div class="cards">
