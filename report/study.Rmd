@@ -181,7 +181,8 @@ cat(f(sprintf("%.0f%%", 100 - sgv("ISO","AA","share_pct")),
                      "how well anything can predict it. Against that cap the college ",
                      "line captures %.0f percent of the knowable power signal at ",
                      "Double-A and %.0f percent of contact. Contact is close to ",
-                     "fully read. Power leaves %.0f percent on the table."),
+                     "fully read. Power leaves %.0f percent on the table. Later exit ",
+                     "velocity tracks that residual at every level."),
               sgv("ISO","AA","share_pct"), sgv("K%","AA","share_pct"),
               100 - sgv("ISO","AA","share_pct"))))
 cat(f(sprintf("%+.3f ISO", PBP$mean_resid[1]),
@@ -253,9 +254,9 @@ before being quoted.</dd>
 </dl>
 </div>
 
-The short version: **retention tells you how to convert a number, skill score
-tells you whether it was worth converting, and error inflation tells you whether
-to believe the error bar.**
+**Retention tells you how to convert a number, skill score tells you whether it
+was worth converting, and error inflation tells you whether to believe the error
+bar.**
 
 ## What to do with this
 
@@ -291,11 +292,7 @@ minimum.
 before the outcomes exist, with the grading rule fixed in advance. <b>The point is
 to make the model falsifiable in public.</b></p>
 
-A study that only looks backward can always be accused of fitting the past. The
-answer is to state predictions now, in writing, and to specify how they will be
-graded before anything can be adjusted. The same procedure is also run below on
-four drafts that have already happened, which is how the list earns a look
-before its own checkpoint arrives.
+Predictions are stated now and the grading rule is fixed before any outcome exists. The same procedure is run below on four drafts that already happened.
 
 ## What the list is
 
@@ -368,8 +365,7 @@ Pooled across all of them the top quartile posted a
 `r sprintf("%.0f", mean(BTC$act_gap))`, which is the compression already
 documented in the validation tab.
 
-That is the honest claim for this list. It sorts groups. It does not call
-individuals.
+The list sorts groups. It does not call individuals.
 
 ## The same procedure, run on four drafts that already happened
 
@@ -448,9 +444,7 @@ published direction with no reordering.
 
 <p><b>It is a back test, not a prediction.</b> It is built with the outcome
 already known, which is why the 2027 list is still the real test and this is
-not. What keeps it worth reporting is that nothing was chosen after looking. The
-equation, the tier cuts, the eligibility screen and the grading rule were all
-fixed beforehand, and the four target classes sit outside the sample the
+not. Nothing was chosen after looking: the equation, the tier cuts, the eligibility screen and the grading rule were all fixed beforehand, and the four target classes sit outside the sample the
 equation was fit on.</p>
 
 <p><b>It scores agreement with the industry, not correctness.</b> Scouting
@@ -499,12 +493,10 @@ projection sits among hitters who actually reached Double-A. Contact is the
 hitter's college strikeout rate relative to the rest of this pool, shown because
 the study finds contact is the trait that predicts opportunity.</p>
 
-Note how compressed the projections are. The best bat in a pool of
-`r format(WLM$pool, big.mark=",")` projects to roughly the
-`r ord(max(WL$index_pctile))` percentile of Double-A hitters, not
-to a star. That is the central finding of this study applied honestly: a college
-line, however loud, does not project a middle-of-the-order major leaguer on its
-own.
+The projections are compressed. The best bat in a pool of
+`r format(WLM$pool, big.mark=",")` projects to the
+`r ord(max(WL$index_pctile))` percentile of Double-A hitters. A college line
+does not project a middle-of-the-order major leaguer on its own, however loud.
 
 ## Where the equations disagree with the schedule
 
@@ -525,8 +517,7 @@ should not be discounted further.
 
 ## The grading rule, fixed in advance
 
-This is the part that makes the list worth publishing. All of it is stated now,
-before any outcome is known.
+All of it is stated now, before any outcome is known.
 
 **Checkpoint one, July 2027.** Were the higher tiers drafted more often and
 earlier? Success is a positive rank correlation between published tier and draft
@@ -776,7 +767,7 @@ A 100 point advantage in isolated power compresses to
 `r sprintf("%.0f", 100*eqv("OBP","AA","college_coef"))`, and walk rate to
 `r sprintf("%.0f", 100*eqv("BB%","AA","college_coef"))`.
 
-One qualification. A regression slope is the product of a signal and a scale, so
+A regression slope is the product of a signal and a scale, so
 two traits can share a slope without being equally informative. The slope
 describes how to convert a number. It does not establish which number carries the
 most information.
@@ -830,7 +821,7 @@ College on-base percentage removes
 `r sprintf("%.0f", osv("OBP","AA","skill_pct"))` percent at Double-A and none at
 the major league level.
 
-Two distinct claims are being made and they should not be conflated. The
+The
 **slope** is well estimated, fit on
 `r format(osv("ISO","AA","n"), big.mark=",")` hitters at Double-A and stable
 across held-out classes. The **individual projection** is imprecise, and the
@@ -888,16 +879,13 @@ college line does not contain.
   half is real, knowable, and absent from the stat line.
 - **On-base is weakest on both counts.** Noisiest target, least well captured.
 
-The unread half of the power signal is the interesting quantity. If it exists,
-something should be able to see it.
+The unread half of the power signal is taken up in the Evaluation tab.
 
 ## Adjusting a college line for the schedule it was posted against
 
-The question a scouting director actually asks is how seriously to take a big
-line in a small conference. The study answers it inside the equations, which is
-where it belongs for projection, but the answer is also worth stating on its own.
+The equations carry the schedule term inside them. Stated separately, it is the discount a big line in a small conference takes.
 
-The obvious way to build this is wrong, and worth saying out loud. Regress
+The obvious construction is wrong. Regress
 college offense on schedule strength across the panel and the coefficient comes
 back **positive**, implying a harder slate raises a hitter's line. It does not.
 Better programs play tougher schedules and also recruit better hitters, so that
@@ -929,7 +917,7 @@ kable(CTS %>% transmute(`College input` = input, n = n,
 
 Adjusting is worth
 `r sprintf("%+.1f", CTS$skill_pct[2] - CTS$skill_pct[1])`
-points of skill score on draft classes the fit never saw. Real, and small. The
+points of skill score on draft classes the fit never saw. The
 adjusted and raw rankings correlate at 0.93, so this reorders a board at the
 margin rather than rewriting it.
 
@@ -1035,8 +1023,8 @@ it.</p>
 # Evaluation
 
 <p class="deck">`r sprintf("%.0f", 100 - sgv("ISO","AA","share_pct"))` percent of
-the attainable power signal is missing from the college line. <b>This tests whether the industry already has it, and how long it
-stays useful.</b></p>
+the attainable power signal is missing from the college line. <b>Draft position carries part of it. With exit velocity in the model at Double-A,
+exit velocity holds at p = 7.4e-06 and draft position does not.</b></p>
 
 ## Draft position
 
@@ -1101,9 +1089,8 @@ residual. On-base carries a smaller version of the same signal, roughly
 percent as large, which is consistent with a portion of on-base being power
 driven. Walk rate and strikeout rate show nothing.</p>
 
-<p>This is the expected pattern if evaluators are adding value. Raw power, bat
-speed, physical projection and frame are precisely the attributes absent from a
-college stat line and precisely the attributes a scout observes directly.</p>
+<p>That is the pattern expected if evaluators are adding value. Raw power, bat
+speed and frame are not in a college stat line.</p>
 </div>
 
 ```{r bylevel}
@@ -1252,7 +1239,7 @@ kable(OPR %>% transmute(Specification = spec, n = n,
   p = ifelse(p < 0.0001, "< 0.0001", sprintf("%.4f", p))))
 ```
 
-The last row is the one that matters. Holding the college line **and the
+Holding the college line **and the
 professional performance he actually produced** constant, the 150th pick still
 gets about ten percent fewer plate appearances than the 50th. Two hitters who hit
 identically are not given identical opportunities to keep hitting.
@@ -1272,9 +1259,7 @@ all. Among the ones who did, the hit rate is **14.2 percent**, roughly double.
 The early rounds barely move, from 43.9 to 44.6 percent, because almost all of
 them get the runway regardless. **So the headline gap between early and late
 round hit rates is substantially a sorting artifact rather than an evaluation
-result.** A club comparing its own late-round hit rate against its early-round
-hit rate, without this correction, is measuring its own promotion policy and
-calling it scouting.
+result.** Without this correction a club comparing its own late-round hit rate against its early-round hit rate is measuring its promotion policy, not its evaluations.
 
 <div class="callout warn">
 <span class="lab">What this does not say</span>
@@ -1575,9 +1560,7 @@ conference strength is not supported.**
 
 ## When a spring line becomes worth reacting to
 
-A single stabilisation point per trait answers the question a statistician asks.
-A draft room in April asks a different one: is the hot start in front of me worth
-moving a board?
+A single stabilisation point per trait is not enough. The curve below gives the reliability of each trait at any point in the season.
 
 ```{r stcfig, fig.height=3.1}
 g <- STC %>% mutate(trait = factor(trait, levels = STN$trait[order(STN$n0)]))
