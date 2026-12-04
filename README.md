@@ -41,7 +41,7 @@ supported.
 performance constant, the 150th pick still gets about 10% fewer career plate appearances
 than the 50th. Comparing hitters on equal runway roughly doubles the late-round hit rate.
 
-## What a draft room should do with this
+## Takeaways
 
 - **Trust college strikeout rate.** It keeps three quarters of its edge at Double-A.
 - **Discount college on-base and power hard.** A 70-point college on-base gap is worth
