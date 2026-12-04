@@ -1,7 +1,7 @@
 ---
 title: "College Hitter Translation"
 author: "Andrew Renteria"
-date: "`r format(Sys.Date(), '%B %Y')`"
+date: "December 2026"
 output:
   html_document:
     self_contained: true
