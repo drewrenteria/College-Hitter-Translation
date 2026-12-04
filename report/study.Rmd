@@ -258,7 +258,7 @@ before being quoted.</dd>
 was worth converting, and error inflation tells you whether to believe the error
 bar.**
 
-## What to do with this
+## Recommendations
 
 - **Discount college on-base hard.** A 70 point college on-base gap is about
   `r sprintf("%.0f", 70*eqv("OBP","AA","college_coef"))` points at Double-A. Very
