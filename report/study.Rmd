@@ -16,37 +16,67 @@ output:
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
                       fig.width = 7.6, fig.height = 3.9, dpi = 160,
-                      out.width = "100%", fig.retina = 2)
+                      out.width = "100%", fig.retina = 2,
+                      dev = "ragg_png", dev.args = list(background = "#FFFFFF"))
 library(dplyr); library(ggplot2); library(knitr)
 
 knitr::knit_hooks$set(plot = function(x, options)
   paste0('<div class="fig"><img src="', x, '" /></div>'))
 
-gold  <- "#A87400"; steel <- "#15618F"; ink <- "#14110E"
-brick <- "#9E3B2C"; rule <- "#E0D9CB"; muted <- "#6E665A"
-grey  <- "#8B8377"; ground <- "#FBFAF6"; paper <- "#FFFFFF"
-TCOL  <- c("K%" = gold, "ISO" = steel, "BB%" = grey, "OBP" = brick)
+# --- palette (v8) --------------------------------------------------------
+# One accent, oxblood, matching the page. The four-trait categorical set was
+# checked for colour-vision separation: worst adjacent pair dE 8.1 under
+# protanopia, 17.8 with normal vision, all four inside the lightness band and
+# above 3:1 on white.
+acc   <- "#8C2F23"   # oxblood, text weight
+accb  <- "#A33522"   # oxblood, mark weight
+ink   <- "#0A0A0A"; ink2  <- "#2C2A28"
+muted <- "#5A5753"; grey  <- "#8A8680"
+rule  <- "#E3E1DD"; rule2 <- "#F1EFEC"
+ground <- "#FFFFFF"; paper <- "#FFFFFF"
+steel <- "#1A6DA8"
+gold <- acc; brick <- acc          # kept so older chunks keep rendering
+TCOL  <- c("K%" = "#A33522", "ISO" = "#1A6DA8",
+           "BB%" = "#2F7A33", "OBP" = "#B08410")
+CHT_F  <- "Archivo CHT"; CHT_FN <- "Archivo CHT Cond"
+ok <- tryCatch(grepl("Archivo", systemfonts::match_font(CHT_F)$path),
+               error = function(e) FALSE)
+if (!isTRUE(ok)) { CHT_F <- "sans"; CHT_FN <- "sans" }   # never fail on a font
 
-th <- function(base = 11) {
-  theme_minimal(base_size = base, base_family = "sans") +
-    theme(plot.background  = element_rect(fill = ground, color = NA),
-          panel.background = element_rect(fill = ground, color = NA),
+th <- function(base = 11, grid = c("x", "y", "none")) {
+  grid <- match.arg(grid)
+  t <- theme_minimal(base_size = base, base_family = CHT_F) +
+    theme(text = element_text(colour = ink2, family = CHT_F),
+          plot.background  = element_rect(fill = paper, colour = NA),
+          panel.background = element_rect(fill = paper, colour = NA),
           panel.grid.minor = element_blank(),
-          panel.grid.major = element_line(color = rule, linewidth = 0.28),
-          axis.title  = element_text(color = muted, size = 9),
-          plot.title  = element_text(face = "bold", size = 12.5, color = ink,
-                                     margin = margin(b = 3)),
-          plot.subtitle = element_text(color = muted, size = 9.5,
-                                       margin = margin(b = 10)),
-          axis.text   = element_text(color = ink, size = 9),
-          strip.text  = element_text(face = "bold", size = 10, color = ink,
-                                     hjust = 0, margin = margin(b = 4)),
+          panel.grid.major = element_line(colour = rule2, linewidth = 0.35),
+          axis.title  = element_text(colour = muted, size = base * 0.8,
+                                     family = CHT_FN),
+          axis.text   = element_text(colour = muted, size = base * 0.84,
+                                     family = CHT_FN),
+          axis.ticks  = element_line(colour = rule, linewidth = 0.3),
+          axis.ticks.length = grid::unit(3, "pt"),
+          axis.line.x = element_line(colour = ink, linewidth = 0.4),
+          plot.title  = element_text(face = "bold", size = base * 0.98,
+                                     colour = ink, family = CHT_FN,
+                                     margin = margin(b = 2)),
+          plot.subtitle = element_text(colour = muted, size = base * 0.84,
+                                       family = CHT_FN, margin = margin(b = 9)),
+          strip.text  = element_text(face = "bold", size = base * 0.88,
+                                     colour = ink, family = CHT_FN, hjust = 0,
+                                     margin = margin(b = 4)),
           legend.title = element_blank(),
-          legend.text  = element_text(size = 9.5, color = ink),
-          legend.position = "top",
-          legend.justification = "left",
+          legend.text  = element_text(size = base * 0.84, colour = ink2,
+                                      family = CHT_FN),
+          legend.position = "top", legend.justification = "left",
+          legend.key.size = grid::unit(10, "pt"),
           legend.margin = margin(b = -4),
-          plot.margin = margin(4, 6, 2, 2))
+          plot.margin = margin(3, 5, 2, 2))
+  if (grid == "x")    t <- t + theme(panel.grid.major.y = element_blank())
+  if (grid == "y")    t <- t + theme(panel.grid.major.x = element_blank())
+  if (grid == "none") t <- t + theme(panel.grid.major = element_blank())
+  t
 }
 
 D <- function(f) read.csv(file.path("data", f), check.names = FALSE)
@@ -65,6 +95,9 @@ UPD  <- D("update_test.csv");            WL   <- D("watchlist_2027.csv")
 WLM  <- D("watchlist_meta.csv");         WLT  <- D("watchlist_tiers.csv")
 IXE  <- D("index_equations.csv");        BTC  <- D("backtest_tiers.csv")
 BTP  <- D("backtest_pooled.csv");        MUL  <- D("multiplicity.csv")
+WBT  <- D("watchlist_backtest_by_class.csv")
+WBK  <- D("watchlist_backtest_tiers.csv")
+WBP  <- D("watchlist_backtest_pooled.csv")
 PLA  <- D("placebo_null.csv");           ATT  <- D("attenuation.csv")
 SVM  <- D("savant_mechanism.csv");       SVD  <- D("savant_decomp.csv")
 CCV  <- D("competition_conv.csv");       CTS  <- D("competition_test.csv")
@@ -252,7 +285,9 @@ to make the model falsifiable in public.</b></p>
 
 A study that only looks backward can always be accused of fitting the past. The
 answer is to state predictions now, in writing, and to specify how they will be
-graded before anything can be adjusted.
+graded before anything can be adjusted. The same procedure is also run below on
+four drafts that have already happened, which is how the list earns a look
+before its own checkpoint arrives.
 
 ## What the list is
 
@@ -265,10 +300,13 @@ draft classes.
 
 ```{r ixtab}
 i <- IXE %>% filter(level %in% c("A", "AA", "MLB")) %>%
-  transmute(Level = level, n = n, `College slope` = college_coef,
-            `Schedule term` = sos_coef, `Residual SD` = rmse,
-            Correlation = corr_oos, Inflation = inflation,
-            `Skill score` = sprintf("%.1f%%", skill_pct))
+  transmute(Level = level, n = n,
+            `College slope` = sprintf("%.3f", college_coef),
+            `Schedule term` = sprintf("%.1f", sos_coef),
+            `Residual SD`   = sprintf("%.1f", rmse),
+            Correlation     = sprintf("%.3f", corr_oos),
+            Inflation       = sprintf("%.3f", inflation),
+            `Skill score`   = sprintf("%.1f%%", skill_pct))
 kable(i, caption = "The index equation, validated the same way as the four traits")
 ```
 
@@ -324,6 +362,104 @@ documented in the validation tab.
 
 That is the honest claim for this list. It sorts groups. It does not call
 individuals.
+
+## The same procedure, run on four drafts that already happened
+
+The 2027 list cannot be graded until July 2027. The procedure behind it can be
+graded now.
+
+For each of the last four drafts the list was rebuilt from nothing, using only
+the college season that preceded it. Same `r WLM$min_pa` plate appearance
+minimum, same removal of hitters already selected in an earlier draft, same
+schedule adjustment, same Double-A index equation, same tier cuts at 25, 75 and
+150. Then checkpoint one of the grading rule was applied exactly as it is
+written further down this page. Were listed hitters drafted more often, and were
+the higher tiers drafted earlier?
+
+The index equation was fit on the 2012 through 2022 draft classes. Every target
+year here is a class it never saw.
+
+```{r wbt}
+wb <- WBT %>% transmute(`Draft class` = target_draft,
+                        Pool = format(pool, big.mark = ","),
+                        Listed = listed,
+                        `Listed drafted` = sprintf("%.1f%%", listed_drafted_pct),
+                        `Rest drafted`   = sprintf("%.1f%%", rest_drafted_pct),
+                        `Odds ratio`     = sprintf("%.2f", odds_ratio),
+                        p = sapply(p, function(v)
+                              ifelse(v < 1e-3, sprintf("%.0e", v), sprintf("%.3f", v))),
+                        `Tier vs pick`   = sprintf("%+.3f", tier_vs_pick_rho))
+kable(wb, caption = "Checkpoint one of the published grading rule, applied to classes with known outcomes")
+```
+
+```{r wbfig, fig.height=3}
+g <- WBT %>% tidyr::pivot_longer(c(listed_drafted_pct, rest_drafted_pct),
+                                 names_to = "k", values_to = "v") %>%
+  mutate(k = factor(ifelse(k == "listed_drafted_pct", "on the list",
+                           "rest of the pool"),
+                    levels = c("on the list", "rest of the pool")),
+         target_draft = factor(target_draft))
+ggplot(g, aes(target_draft, v, fill = k)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.58) +
+  scale_fill_manual(values = c(`on the list` = accb, `rest of the pool` = steel)) +
+  scale_y_continuous(labels = function(x) paste0(x, "%")) +
+  labs(title = "Share of eligible college hitters selected in the following draft",
+       subtitle = "List rebuilt for each class from the prior season only, with the published procedure",
+       x = NULL, y = NULL) +
+  th(grid = "y") + theme(panel.grid.major.x = element_blank())
+```
+
+Pooled across the four classes, `r WBP$listed_drafted` of `r WBP$listed_n`
+listed hitters were drafted,
+`r sprintf("%.1f%%", 100 * WBP$listed_drafted / WBP$listed_n)` against
+`r sprintf("%.1f%%", 100 * WBP$rest_drafted / WBP$rest_n)` for the
+`r format(WBP$rest_n, big.mark = ",")` hitters who cleared the same playing time
+bar and did not make a tier. Odds ratio
+`r sprintf("%.2f", WBP$odds_ratio)`, p = `r sprintf("%.0e", WBP$p)`.
+`r WBP$classes_ahead` of `r nrow(WBT)` classes had the list ahead, and
+`r WBP$classes_significant` of `r nrow(WBT)` cleared .05 on their own.
+
+The ordering inside the list also holds, which is the part the tier design
+actually rests on.
+
+```{r wbk}
+k <- WBK %>% transmute(Tier = tier, Hitters = format(hitters, big.mark = ","),
+                       Drafted = drafted,
+                       `Draft rate` = sprintf("%.1f%%", draft_rate_pct),
+                       `Median pick` = median_pick)
+kable(k, caption = "Four classes pooled. Tier boundaries are the published ones at 25, 75 and 150.")
+```
+
+Tier A went at a median pick of `r WBK$median_pick[WBK$tier == "A"]`, tier C at
+`r WBK$median_pick[WBK$tier == "C"]`, and unlisted hitters at
+`r WBK$median_pick[WBK$tier == "not listed"]`. Rate and timing both move in the
+published direction with no reordering.
+
+<div class="callout warn">
+<span class="lab">What this establishes and what it does not</span>
+
+<p><b>It is a back test, not a prediction.</b> It is built with the outcome
+already known, which is why the 2027 list is still the real test and this is
+not. What keeps it worth reporting is that nothing was chosen after looking. The
+equation, the tier cuts, the eligibility screen and the grading rule were all
+fixed beforehand, and the four target classes sit outside the sample the
+equation was fit on.</p>
+
+<p><b>It scores agreement with the industry, not correctness.</b> Scouting
+departments carry information this model does not have: the body, the swing, the
+medical, makeup, signability. A list built on a college stat line and a schedule
+term landing
+`r sprintf("%.0f", 100 * WBP$listed_drafted / WBP$listed_n)` percent of its
+names in a draft that took
+`r sprintf("%.0f", 100 * WBP$rest_drafted / WBP$rest_n)` percent of the pool
+means the stat line alone carries real draft-relevant signal. It does not mean
+the stat line should outrank a scout.</p>
+
+<p><b>Checkpoint two is untouched by this.</b> Whether the higher tiers actually
+hit at Double-A cannot be answered on the 2025 and 2026 classes yet. The
+quartile back test above is the closest available evidence, and it is run on
+older classes with a different construction.</p>
+</div>
 
 ## The list
 
@@ -387,7 +523,11 @@ before any outcome is known.
 **Checkpoint one, July 2027.** Were the higher tiers drafted more often and
 earlier? Success is a positive rank correlation between published tier and draft
 selection, tested on the whole pool. This checks whether the equations agree with
-the industry, not whether either is right.
+the industry, not whether either is right. Run on the last four classes the same
+checkpoint returned rank correlations of
+`r sprintf("%+.2f", min(WBT$tier_vs_pick_rho))` to
+`r sprintf("%+.2f", max(WBT$tier_vs_pick_rho))`, so a pass in 2027 means
+repeating that rather than clearing zero.
 
 **Checkpoint two, roughly 2031.** Among published hitters who reach Double-A with
 150 or more plate appearances:
@@ -795,7 +935,7 @@ somewhere other than the competition, which is consistent with what the
 Statcast work in the next tab finds.</p>
 </div>
 
-## How much of the gap is a short ruler
+## How much of the gap is measurement error
 
 The calculation above corrects for sampling noise in the professional line. It
 does not correct for sampling noise in the college line, and that is an
@@ -824,17 +964,17 @@ ruler is short, which measurement does fix.
 ```{r attfig, fig.height=3.2}
 a <- ATT %>% filter(level == "AA") %>%
   mutate(trait = factor(trait, levels = rev(c("K%", "BB%", "ISO", "OBP")))) %>%
-  select(trait, Captured = share_now, `Short ruler` = gap_measurement,
+  select(trait, Captured = share_now, `Measurement error` = gap_measurement,
          `Absent from the box score` = gap_information) %>%
   tidyr::pivot_longer(-trait, names_to = "part", values_to = "pct") %>%
-  mutate(part = factor(part, levels = c("Captured", "Short ruler",
+  mutate(part = factor(part, levels = c("Captured", "Measurement error",
                                         "Absent from the box score")))
 ggplot(a, aes(pct, trait, fill = part)) +
   geom_col(width = 0.62) +
   geom_text(aes(label = sprintf("%.0f", pct)), position = position_stack(vjust = 0.5),
             size = 3.1, color = ink) +
-  scale_fill_manual(values = c("Captured" = gold,
-                               "Short ruler" = "#D9C48A",
+  scale_fill_manual(values = c("Captured" = "#8C2F23",
+                               "Measurement error" = "#C9958C",
                                "Absent from the box score" = rule)) +
   scale_x_continuous(expand = c(0, 0)) +
   labs(title = "The missing signal at Double-A, split by cause",
@@ -850,7 +990,7 @@ t <- ATT %>% filter(level %in% c("A", "AA", "MLB")) %>%
             `College reliability` = rel_college,
             `Captured now` = sprintf("%.0f%%", share_now),
             `If measured perfectly` = sprintf("%.0f%%", share_perfect),
-            `Short ruler` = sprintf("%.0f%%", gap_measurement),
+            `Measurement error` = sprintf("%.0f%%", gap_measurement),
             `Absent from the box score` = sprintf("%.0f%%", gap_information))
 kable(t)
 ```
@@ -858,7 +998,7 @@ kable(t)
 At Double-A, `r sprintf("%.0f", atv("ISO","AA","gap_total"))` percent of the
 attainable power signal is missing.
 `r sprintf("%.0f", atv("ISO","AA","gap_measurement"))` of those points are a
-short ruler and `r sprintf("%.0f", atv("ISO","AA","gap_information"))` are
+measurement error and `r sprintf("%.0f", atv("ISO","AA","gap_information"))` are
 information the box score does not carry. A perfect measurement of college power
 would reach `r sprintf("%.0f", atv("ISO","AA","share_perfect"))` percent of the
 ceiling rather than `r sprintf("%.0f", atv("ISO","AA","share_now"))`.
@@ -1014,9 +1154,9 @@ ggplot(g, aes(level, r, fill = m)) +
   geom_text(aes(label = sprintf("%.2f", r)),
             position = position_dodge(width = .74), vjust = -0.5, size = 2.7,
             color = ink) +
-  scale_fill_manual(values = c("Average exit velocity" = gold,
-                               "Hard-hit rate" = "#D9C48A",
-                               "Barrel rate" = steel)) +
+  scale_fill_manual(values = c("Average exit velocity" = TCOL[["K%"]],
+                               "Hard-hit rate" = TCOL[["OBP"]],
+                               "Barrel rate" = TCOL[["ISO"]])) +
   scale_y_continuous(limits = c(0, 0.55), expand = c(0, 0)) +
   labs(title = "The translator's power miss against how hard he actually hits it",
        subtitle = "Correlation between the residual at each minor league level and career major league Statcast.",
@@ -1037,8 +1177,8 @@ kable(data.frame(
   Specification = c("Draft position and age", "Later exit velocity and age",
                     "Both together"),
   `R squared` = c("0.034", "0.098", "0.102"),
-  `Draft position` = c("p = 0.088", "—", "p = 0.28"),
-  `Exit velocity` = c("—", "p = 0.0000029", "p = 0.0000074"),
+  `Draft position` = c("p = 0.088", "n/a", "p = 0.28"),
+  `Exit velocity` = c("n/a", "p = 2.9e-06", "p = 7.4e-06"),
   check.names = FALSE))
 ```
 
@@ -1329,7 +1469,7 @@ cat(sprintf('<div class="cards">
 mm <- MUL %>%
   mutate(ok = survives_bh == "True" | survives_bh == TRUE) %>%
   filter(p < 0.10) %>%
-  transmute(Family = family, Test = test, p = pf(p), q = sprintf("%.4f", q),
+  transmute(Family = family, Test = test, p = pf(p), q = sapply(q, pf),
             Survives = ifelse(ok, "yes", "no"))
 kable(mm, caption = "Every test at p < 0.10, ranked, with its false discovery rate")
 ```
@@ -1375,6 +1515,12 @@ equations, the held-out-class validation, the skill scores, the calibration slop
 the draft position result and the weighting rule from a single flat player-level
 file using base R only, independently of the Python that produced the study.
 
+It also re-derives the watchlist back test from the published class and tier
+counts, checking every reported rate, odds ratio and p value. That step is
+narrower than the others by necessity: the player-level file behind the back
+test is not published, so the check catches a transcription error between the
+pipeline and this page but does not rebuild the list construction itself.
+
 # Appendix
 
 <p class="deck">Supporting results, the tests that returned nothing, and what
@@ -1419,8 +1565,10 @@ ggplot(g, aes(pa, reliability, color = trait)) +
   geom_line(linewidth = 1) + geom_point(size = 2) +
   geom_text(data = g %>% group_by(trait) %>% slice_max(pa, n = 1),
             aes(label = trait), hjust = -0.08, size = 3.1, fontface = "bold") +
-  scale_color_manual(values = c("Strikeout rate" = gold, "Isolated power" = steel,
-                                "Walk rate" = muted, "On-base" = brick)) +
+  scale_color_manual(values = c("Strikeout rate" = TCOL[["K%"]],
+                                "Isolated power" = TCOL[["ISO"]],
+                                "Walk rate"      = TCOL[["BB%"]],
+                                "On-base"        = TCOL[["OBP"]])) +
   scale_x_continuous(limits = c(0, 400),
                      breaks = STC$pa[STC$trait == STC$trait[1]]) +
   scale_y_continuous(limits = c(0, 0.75)) +
@@ -1623,7 +1771,19 @@ cat('<script>
       if (push){
         if (secs[i].id && history.replaceState)
           history.replaceState(null, "", "#" + secs[i].id);
-        window.scrollTo(0, 0);
+        // Do not throw the reader back to the masthead. Land them on the tab
+        // bar so the new panel starts at the top of the viewport; if the bar is
+        // still on screen, leave the scroll alone. offsetTop and
+        // getBoundingClientRect both report the PINNED position of a sticky
+        // element, so neutralise the stickiness for one measurement.
+        var wrap = document.querySelector(".tabwrap");
+        if (wrap){
+          var prevPos = wrap.style.position;
+          wrap.style.position = "static";
+          var top = wrap.getBoundingClientRect().top + window.pageYOffset;
+          wrap.style.position = prevPos;
+          if (window.pageYOffset > top) window.scrollTo(0, top);
+        }
       }
     }
     [].slice.call(document.querySelectorAll("table")).forEach(function(t){
@@ -1643,6 +1803,118 @@ cat('<script>
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", init);
   else init();
+})();
+</script>')
+```
+
+
+```{r railpass, results='asis'}
+# Layout pass: rebuilds each tab panel onto the rail grid and numbers the
+# exhibits. Source of record is report/restyle_v8/rail.js.
+cat('<script>
+(function () {
+
+  var SKIP = [\'g\', \'tabhead\', \'lede\', \'finds\', \'cards\', \'fignote\', \'tabwrap\'];
+
+  function skippable(el) {
+    if (!el.classList) return false;
+    for (var i = 0; i < SKIP.length; i++) if (el.classList.contains(SKIP[i])) return true;
+    return false;
+  }
+
+  function isSection(el) {
+    return el.classList && el.classList.contains(\'section\');
+  }
+
+  function wrap(el) {
+    var g = document.createElement(\'div\'); g.className = \'g\';
+    var rail = document.createElement(\'div\'); rail.className = \'rail\';
+    var body = document.createElement(\'div\'); body.className = \'body\';
+    g.appendChild(rail); g.appendChild(body);
+    el.parentNode.insertBefore(g, el);
+    body.appendChild(el);
+    return { g: g, rail: rail, body: body };
+  }
+
+  function note(rail, label, text) {
+    if (!label && !text) return;
+    var h = \'<div class="mn">\';
+    if (label) h += \'<b>\' + label + \'</b>\';
+    if (text) h += text;
+    h += \'</div>\';
+    rail.innerHTML = h;
+  }
+
+  function walk(container, c) {
+    var kids = Array.prototype.slice.call(container.children);
+    kids.forEach(function (el) {
+      try {
+        if (skippable(el)) return;
+
+        // pandoc nests sections; go through them, don\'t wrap them
+        if (isSection(el)) { walk(el, c); return; }
+
+        var w = wrap(el), label = null, text = null;
+
+        // --- an h2 or h3 carries its sub-number -------------------------
+        if (el.tagName === \'H2\') {
+          c.sub++; c.sub3 = 0;
+          note(w.rail, c.sec + \'.\' + c.sub, null);
+          return;
+        }
+        if (el.tagName === \'H3\') return;
+
+        // --- a figure, plus the .fignote that follows it ------------------
+        if (el.classList && el.classList.contains(\'fig\')) {
+          c.fig++;
+          label = \'Figure \' + c.sec + \'.\' + c.fig;
+          var nx = w.g.nextElementSibling;
+          if (nx && nx.classList && nx.classList.contains(\'fignote\')) {
+            text = nx.textContent.trim();
+            nx.parentNode.removeChild(nx);
+          }
+        }
+
+        // --- every table in the block -------------------------------------
+        var tables = (el.tagName === \'TABLE\') ? [el]
+                   : Array.prototype.slice.call(el.querySelectorAll(\'table\'));
+        tables.forEach(function (tbl, i) {
+          if (tbl.closest(\'#calcout\')) return;
+          if (i === 0) { c.tab++; label = \'Table \' + c.sec + \'.\' + c.tab; }
+          var cap = tbl.querySelector(\':scope > caption\');
+          if (cap) {
+            if (i === 0 && !text) text = cap.textContent.trim();
+            cap.parentNode.removeChild(cap);
+          }
+          var host = tbl.parentNode;
+          if (host && !(host.classList && (host.classList.contains(\'scroll\') ||
+                        host.classList.contains(\'tablewrap\')))) {
+            var sc = document.createElement(\'div\'); sc.className = \'scroll\';
+            host.insertBefore(sc, tbl); sc.appendChild(tbl);
+          }
+        });
+
+        note(w.rail, label, text);
+      } catch (e) { /* leave this block in the normal flow */ }
+    });
+  }
+
+  function run() {
+    var panels = document.querySelectorAll(\'.tabpanel\');
+    if (!panels.length) panels = document.querySelectorAll(\'div.section.level1\');
+    if (!panels.length) return;
+    panels.forEach(function (panel, i) {
+      if (panel.dataset.railed) return;
+      panel.dataset.railed = \'1\';
+      walk(panel, { sec: i + 1, tab: 0, fig: 0, sub: 0 });
+    });
+  }
+
+  try {
+    if (document.readyState === \'loading\') {
+      document.addEventListener(\'DOMContentLoaded\', function () { setTimeout(run, 0); });
+    } else { setTimeout(run, 0); }
+  } catch (e) { /* the layout pass is cosmetic; never block the page */ }
 })();
 </script>')
 ```

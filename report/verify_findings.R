@@ -309,3 +309,65 @@ for (i in seq_len(nrow(oph)))
               oph$tested[i], oph$naive_hit_pct[i], oph$tested_hit_pct[i]))
 cat("\nIf the late rounds move and the early rounds do not, the naive hit-rate\n")
 cat("gap is substantially sorting rather than evaluation.\n")
+
+# --- the watchlist back test ------------------------------------------------
+# Scope note. The player-level file behind this test (one row per hitter per
+# target class) is not in this repository, and neither is the script that built
+# it, so this section cannot rebuild the list construction. What it does is
+# re-derive every reported rate and odds ratio from the published class and
+# tier counts. That catches a transcription error between the pipeline and the
+# page; it does not independently reproduce the back test.
+cat("\n\n=== WATCHLIST BACK TEST, RE-DERIVED FROM THE PUBLISHED COUNTS ===\n")
+
+bc <- read.csv("data/watchlist_backtest_by_class.csv", stringsAsFactors = FALSE)
+bt <- read.csv("data/watchlist_backtest_tiers.csv",    stringsAsFactors = FALSE)
+bp <- read.csv("data/watchlist_backtest_pooled.csv",   stringsAsFactors = FALSE)
+
+orr <- function(a, b, c_, d_) (a / b) / (c_ / d_)
+
+cat(sprintf("%-8s%8s%8s%13s%13s%12s%12s\n", "class", "pool", "listed",
+            "listed hit", "rest hit", "OR stated", "OR rebuilt"))
+for (i in seq_len(nrow(bc))) {
+  r  <- bc[i, ]
+  a  <- r$listed * r$listed_drafted_pct / 100
+  b  <- r$listed - a
+  rest_n <- r$pool - r$listed
+  c_ <- rest_n * r$rest_drafted_pct / 100
+  d_ <- rest_n - c_
+  cat(sprintf("%-8d%8d%8d%12.1f%%%12.1f%%%12.2f%12.2f\n",
+              r$target_draft, r$pool, r$listed, r$listed_drafted_pct,
+              r$rest_drafted_pct, r$odds_ratio, orr(a, b, c_, d_)))
+}
+
+cat("\npooled, from the tier table:\n\n")
+cat(sprintf("%-12s%9s%9s%12s%13s\n", "tier", "hitters", "drafted", "rate", "median pick"))
+for (i in seq_len(nrow(bt))) {
+  r <- bt[i, ]
+  cat(sprintf("%-12s%9d%9d%11.1f%%%13d\n", r$tier, r$hitters, r$drafted,
+              100 * r$drafted / r$hitters, r$median_pick))
+}
+
+li <- bt[bt$tier != "not listed", ]
+re <- bt[bt$tier == "not listed", ]
+a <- sum(li$drafted); b <- sum(li$hitters) - a
+c_ <- sum(re$drafted); d_ <- sum(re$hitters) - c_
+ft <- fisher.test(matrix(c(a, b, c_, d_), nrow = 2, byrow = TRUE))
+
+cat(sprintf("\nlisted   %d of %d = %.1f%%   (pooled file says %d of %d)\n",
+            a, a + b, 100 * a / (a + b), bp$listed_drafted, bp$listed_n))
+cat(sprintf("unlisted %d of %d = %.1f%%   (pooled file says %d of %d)\n",
+            c_, c_ + d_, 100 * c_ / (c_ + d_), bp$rest_drafted, bp$rest_n))
+cat(sprintf("odds ratio rebuilt %.2f, stated %.2f;  Fisher p = %.1e, stated %.1e\n",
+            orr(a, b, c_, d_), bp$odds_ratio, ft$p.value, bp$p))
+
+mono_rate <- all(diff(bt$draft_rate_pct) < 0)
+mono_pick <- all(diff(bt$median_pick) > 0)
+cat(sprintf("\ntier order monotone in draft rate: %s;  in median pick: %s\n",
+            mono_rate, mono_pick))
+cat(sprintf("classes with the list ahead: %d of %d (file says %d)\n",
+            sum(bc$listed_drafted_pct > bc$rest_drafted_pct), nrow(bc),
+            bp$classes_ahead))
+cat(sprintf("classes significant at .05:  %d of %d (file says %d)\n",
+            sum(bc$p < 0.05), nrow(bc), bp$classes_significant))
+cat("\nRetrospective, not a forecast. The equation was fit on 2012 to 2022, so\n")
+cat("all four target classes sit outside it.\n")

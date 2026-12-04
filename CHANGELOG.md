@@ -1,5 +1,26 @@
 # Changelog
 
+**Dec 4, 2026.** Source brought up to the published page. `report/study.Rmd` had
+been the Sep 13 file: no v8 restyle, no watchlist back test section, and the old
+tab behaviour. Rendering it would have overwritten the published page with a
+September one. Rebuilt it so the repo reproduces `docs/index.html` from source,
+and fixed four defects along the way.
+
+- Two literal `<U+2014>` escapes were printing as visible text in the Statcast
+  specification table. Cause was an em dash in R source mangling on a non-UTF-8
+  Windows locale. The file is now pure ASCII, so it cannot recur.
+- The index equation table mixed five, four and two decimal places. One
+  precision per column now.
+- Sixteen false-discovery-rate cells read `0.0000` where `<0.0001` was meant.
+- Clicking a tab threw the reader back to the masthead. It now lands on the tab
+  bar, and does nothing when the bar is still on screen.
+
+`verify_findings.R` gained a watchlist back test section. It re-derives every
+reported rate, odds ratio and p value from the published counts, and says in
+the file why that is narrower than the other checks: the player-level file
+behind the back test is not in this repository. The claim on the study page was
+narrowed to match.
+
 **Oct 15, 2026.** README screenshots and a decisions section. Fixed the page header,
 where a later style rule removed the title band's top padding.
 
