@@ -34,8 +34,8 @@ picks out-hit their own college power line, in 7 of 8 draft classes. On public S
 data, exit velocity absorbs the draft-position effect when both are in the model.
 
 **Schedule strength matters for contact and on-base, not power.** A top-third schedule is
-worth about 52 points of college OBP. Discounting power for conference strength is not
-supported.
+worth about 52 points of college OBP. Power carries no schedule effect above A-ball, and
+the A-ball effect looks like assignment rather than performance.
 
 **Published hit rates mix scouting with opportunity.** Holding college and professional
 performance constant, the 150th pick still gets about 10% fewer career plate appearances
@@ -47,7 +47,7 @@ than the 50th. Comparing hitters on equal runway roughly doubles the late-round 
 - **Discount college on-base and power hard.** A 70-point college on-base gap is worth
   about 17 points at Double-A.
 - **Adjust contact and on-base for schedule below Triple-A. Do not adjust power for
-  conference at any level.**
+  conference above A-ball.**
 - **Treat the equations as a population tool.** The slopes are well estimated, but an
   individual projection is noisy. Shrink extreme projections about 13% toward the mean.
 - **Keep the college record at about one third of the weight once a full pro season

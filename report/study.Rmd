@@ -116,6 +116,10 @@ pf  <- function(p) ifelse(p < 1e-4, "<0.0001", sprintf("%.4f", p))
 pf3 <- function(p) ifelse(p < 1e-3, "<0.001",  sprintf("%.3f", p))
 pt  <- function(p) ifelse(p < 1e-4, "p < 0.0001", sprintf("p = %.4f", p))
 nod <- function(x, d = 3) sub("^(-?)0", "\\1", sprintf(paste0("%.", d, "f"), x))
+ord <- function(n) { n <- round(n)
+  s <- if (n %% 100 %in% 11:13) "th" else
+       switch(as.character(n %% 10), "1" = "st", "2" = "nd", "3" = "rd", "th")
+  paste0(n, s) }
 calfit <- lm(actual ~ proj, PTS)
 ixv <- function(lv, col) IXE[[col]][IXE$level == lv]
 
@@ -194,14 +198,15 @@ cat(f("1/3",
       "The college line keeps a third of the weight once pro data exists",
       paste0("With a full-season professional record in hand, the college line ",
              "still carries roughly a quarter to a third of the combined weight, ",
-             "and never goes to zero. Using both beats either alone in all eight ",
-             "trait and transition pairs tested.")))
+             "and never goes to zero. Using both beats either alone in seven of ",
+             "the eight trait and transition pairs tested.")))
 cat(f(sprintf("%.0f pts OBP", 1000 * CNV$college_points[CNV$trait == "OBP"]),
       "Schedule is a real on-base adjustment",
       sprintf(paste0("A .420 on-base percentage against a top-third schedule ",
                      "translates like %s against a bottom-third one. The ",
                      "adjustment is real below Triple-A and disappears above it. ",
-                     "Power should not be discounted for conference at all."),
+                     "Power carries no schedule effect above A-ball, and the ",
+                     "appendix takes up the A-ball exception."),
               nod(0.420 + CNV$college_points[CNV$trait == "OBP"]))))
 cat('</div>')
 ```
@@ -496,7 +501,7 @@ the study finds contact is the trait that predicts opportunity.</p>
 
 Note how compressed the projections are. The best bat in a pool of
 `r format(WLM$pool, big.mark=",")` projects to roughly the
-`r sprintf("%.0f", max(WL$index_pctile))`th percentile of Double-A hitters, not
+`r ord(max(WL$index_pctile))` percentile of Double-A hitters, not
 to a star. That is the central finding of this study applied honestly: a college
 line, however loud, does not project a middle-of-the-order major leaguer on its
 own.
@@ -515,8 +520,8 @@ kable(sl, caption = "Projected inside the top 200 while facing a bottom-third sc
 
 These are the hitters the equations like *after* the schedule penalty has already
 been applied. The study finds that penalty is real for contact and on-base and
-absent for power, so a small-conference bat whose value is power should not be
-discounted further.
+absent for power above A-ball, so a small-conference bat whose value is power
+should not be discounted further.
 
 ## The grading rule, fixed in advance
 
@@ -676,8 +681,9 @@ window.CHT_LG = {obp:%s, slg:%s};
 two thirds of hitters land inside it. The values load with Kris Bryant's 2013
 season at San Diego, a .493 on-base and .820 slugging against a 74th percentile
 schedule. He went on to a .350 isolated power at Double-A against a
-`r sprintf("%.3f", project("ISO","AA",0.491,0.74))` projection, which is the kind
-of miss the band is there to admit.</p>
+`r sprintf("%.3f", project("ISO","AA",0.491,0.74))` projection. The band does not cover
+that. It is three times the residual standard deviation, which is the reason a
+projection should not be quoted as a bare number.</p>
 
 ## One hitter, start to finish
 
@@ -1188,7 +1194,9 @@ kable(data.frame(
 ```
 
 **Exit velocity absorbs draft position.** Entered together, the physical
-measurement holds and the draft slot does not. The most economical reading of
+measurement holds and the draft slot does not. Draft position is already weak on
+this 277-hitter subsample at p = 0.088, so this is consistent with the Part 2
+result rather than an independent test of it. The most economical reading of
 Part 2 is therefore that a meaningful share of what draft order was carrying is
 bat-to-ball quality, and that measuring it directly is better than inferring it
 from where a club chose to spend.
@@ -1325,11 +1333,13 @@ ggplot(g, aes(trait, b, fill = src)) +
 
 <p><b>The college line retains roughly a quarter to a third of the combined
 weight once a full-season professional record exists, and never goes to
-zero.</b> Using both inputs beats either alone in all eight cases. For power at
-Double-A the college line alone removes
-`r sprintf("%.0f", updv("ISO","A","skill_college"))` percent of error, the A-ball
-line alone `r sprintf("%.0f", updv("ISO","A","skill_low"))` percent, and the two
-together `r sprintf("%.0f", updv("ISO","A","skill_both"))` percent.</p>
+zero.</b> Using both inputs beats either alone in seven of the eight cases. The
+exception is on-base from Double-A to the majors, where the college line carries
+no signal of its own and adding it costs a little. For power at Double-A the
+college line alone removes
+`r sprintf("%.1f", updv("ISO","A","skill_college"))` percent of error, the A-ball
+line alone `r sprintf("%.1f", updv("ISO","A","skill_low"))` percent, and the two
+together `r sprintf("%.1f", updv("ISO","A","skill_both"))` percent.</p>
 
 <p>This is a weighting rule rather than a replacement rule, and it constrains the
 draft position result above. The scouting premium is most valuable in the window
@@ -1443,7 +1453,9 @@ m <- MISS %>% transmute(Player = name, School = col_team,
                         Actual = sprintf("%.3f", a_ISO),
                         Direction = ifelse(dir == "under", "exceeded projection",
                                            "fell short of projection"))
-kable(m)
+kable(m, caption = paste("Projections here come from the held-out fit for each",
+                         "hitter's class, so they differ slightly from the",
+                         "calculator, which uses the full-sample equations."))
 ```
 
 The upside residuals are physical development and swing change, neither
@@ -1457,8 +1469,12 @@ accident. Reporting null results is a partial defence but not an accounting,
 because it lists the tests that failed rather than the number of chances each
 surviving result had to succeed.
 
-Every hypothesis test that appears anywhere in this study is collected below and
-the Benjamini-Hochberg procedure is applied across the whole set at once.
+Every hypothesis test behind the translation equations, the schedule adjustment
+and the draft position result is collected below, and the Benjamini-Hochberg
+procedure is applied across the whole set at once. The Statcast comparison and
+the watchlist back test are not in it. Every p value they report is below 1e-05,
+and tests entering at the top of the ranking only raise the threshold for
+everything below them, so including them would not cost any result its place.
 
 ```{r mulcards, results='asis'}
 np05 <- sum(MUL$p < 0.05); m <- nrow(MUL)
@@ -1673,8 +1689,9 @@ w <- PRO %>%
 kable(w, caption = "Unconditional. The denominator is everyone drafted with that profile.")
 ```
 
-Crossing the power axis approximately doubles the rate on both sides of the
-contact split. Crossing the contact axis adds roughly half again.
+Crossing the power axis more than doubles the rate among contact hitters and
+more than triples it among swing-and-miss hitters. Crossing the contact axis
+adds roughly half again.
 
 ## Tests that returned nothing
 

@@ -380,8 +380,8 @@ third of the weight once pro data exists</span>
 <p>
 With a full-season professional record in hand, the college line still
 carries roughly a quarter to a third of the combined weight, and never
-goes to zero. Using both beats either alone in all eight trait and
-transition pairs tested.
+goes to zero. Using both beats either alone in seven of the eight trait
+and transition pairs tested.
 </p>
 </div>
 <div>
@@ -390,8 +390,8 @@ real on-base adjustment</span>
 <p>
 A .420 on-base percentage against a top-third schedule translates like
 .472 against a bottom-third one. The adjustment is real below Triple-A
-and disappears above it. Power should not be discounted for conference
-at all.
+and disappears above it. Power carries no schedule effect above A-ball,
+and the appendix takes up the A-ball exception.
 </p>
 </div>
 </div>
@@ -1252,7 +1252,7 @@ shown because the study finds contact is the trait that predicts
 opportunity.
 </p>
 <p>Note how compressed the projections are. The best bat in a pool of
-1,213 projects to roughly the 81th percentile of Double-A hitters, not
+1,213 projects to roughly the 81st percentile of Double-A hitters, not
 to a star. That is the central finding of this study applied honestly: a
 college line, however loud, does not project a middle-of-the-order major
 leaguer on its own.</p>
@@ -1395,8 +1395,9 @@ schedule</caption>
 </table>
 <p>These are the hitters the equations like <em>after</em> the schedule
 penalty has already been applied. The study finds that penalty is real
-for contact and on-base and absent for power, so a small-conference bat
-whose value is power should not be discounted further.</p>
+for contact and on-base and absent for power above A-ball, so a
+small-conference bat whose value is power should not be discounted
+further.</p>
 </div>
 <div id="the-grading-rule-fixed-in-advance" class="section level2">
 <h2>The grading rule, fixed in advance</h2>
@@ -1555,8 +1556,9 @@ The band is the residual standard deviation at Double-A. Roughly two
 thirds of hitters land inside it. The values load with Kris Bryant’s
 2013 season at San Diego, a .493 on-base and .820 slugging against a
 74th percentile schedule. He went on to a .350 isolated power at
-Double-A against a 0.201 projection, which is the kind of miss the band
-is there to admit.
+Double-A against a 0.201 projection. The band does not cover that. It is
+three times the residual standard deviation, which is the reason a
+projection should not be quoted as a bare number.
 </p>
 <div id="one-hitter-start-to-finish" class="section level2">
 <h2>One hitter, start to finish</h2>
@@ -2482,7 +2484,9 @@ model, at Double-A, on the 277 hitters carrying both.</p>
 </table>
 <p><strong>Exit velocity absorbs draft position.</strong> Entered
 together, the physical measurement holds and the draft slot does not.
-The most economical reading of Part 2 is therefore that a meaningful
+Draft position is already weak on this 277-hitter subsample at p = 0.088,
+so this is consistent with the Part 2 result rather than an independent
+test of it. The most economical reading of Part 2 is therefore that a meaningful
 share of what draft order was carrying is bat-to-ball quality, and that
 measuring it directly is better than inferring it from where a club
 chose to spend.</p>
@@ -2835,9 +2839,12 @@ Weights are standardized so the two inputs are directly comparable.</p>
 <p>
 <b>The college line retains roughly a quarter to a third of the combined
 weight once a full-season professional record exists, and never goes to
-zero.</b> Using both inputs beats either alone in all eight cases. For
-power at Double-A the college line alone removes 4 percent of error, the
-A-ball line alone 10 percent, and the two together 10 percent.
+zero.</b> Using both inputs beats either alone in seven of the eight
+cases. The exception is on-base from Double-A to the majors, where the
+college line carries no signal of its own and adding it costs a little.
+For power at Double-A the college line alone removes 4.2 percent of
+error, the A-ball line alone 9.7 percent, and the two together 10.2
+percent.
 </p>
 <p>
 This is a weighting rule rather than a replacement rule, and it
@@ -3311,6 +3318,7 @@ the distortion is invisible.
 <div id="largest-residuals" class="section level2">
 <h2>Largest residuals</h2>
 <table>
+<caption>Projections here come from the held-out fit for each hitter’s class, so they differ slightly from the calculator, which uses the full-sample equations.</caption>
 <colgroup>
 <col width="18%" />
 <col width="20%" />
@@ -3454,9 +3462,13 @@ college production that did not survive professional pitching.</p>
 &lt; 0.05 by accident. Reporting null results is a partial defence but
 not an accounting, because it lists the tests that failed rather than
 the number of chances each surviving result had to succeed.</p>
-<p>Every hypothesis test that appears anywhere in this study is
-collected below and the Benjamini-Hochberg procedure is applied across
-the whole set at once.</p>
+<p>Every hypothesis test behind the translation equations, the schedule
+adjustment and the draft position result is collected below, and the
+Benjamini-Hochberg procedure is applied across the whole set at once.
+The Statcast comparison and the watchlist back test are not in it. Every
+p value they report is below 1e-05, and tests entering at the top of the
+ranking only raise the threshold for everything below them, so including
+them would not cost any result its place.</p>
 <div class="cards">
 <div>
 <b>51</b><span>Hypothesis tests reported anywhere in the study</span>
@@ -4191,9 +4203,9 @@ profile.</caption>
 </tr>
 </tbody>
 </table>
-<p>Crossing the power axis approximately doubles the rate on both sides
-of the contact split. Crossing the contact axis adds roughly half
-again.</p>
+<p>Crossing the power axis more than doubles the rate among contact
+hitters and more than triples it among swing-and-miss hitters. Crossing
+the contact axis adds roughly half again.</p>
 </div>
 <div id="tests-that-returned-nothing" class="section level2">
 <h2>Tests that returned nothing</h2>
