@@ -5,7 +5,7 @@ How the three deliverables are built, and the gotchas hit along the way.
 ## The study page
 
 `report/study.Rmd` renders to `study.html`, a self-contained page with six tabs:
-Findings, Watchlist, The translator, What scouting adds, Validation, Appendix.
+Findings, Watchlist, The translator, Evaluation, Validation, Appendix.
 
 ```
 cd report
@@ -23,9 +23,9 @@ on the page.
 
 ### The v8 restyle (Oct 7, 2026)
 
-The published page in `docs/index.html` carries the v8 look. The Rmd in `report/` is
-the Sep 13 source and still renders the earlier look. The two v8 files recovered from
-the published page are in `report/restyle_v8/`.
+The published page in `docs/index.html` carries the v8 look, and `report/study.Rmd`
+renders it. The stylesheet is `report/study.css`. The layout pass that rebuilds each
+tab onto the rail grid is the `railpass` chunk at the end of the Rmd.
 
 **One typeface.** Archivo, variable, worked across its width axis: 62 for data and
 labels, 70 to 78 inside tables, 100 for running text, 112 to 118 for display. No

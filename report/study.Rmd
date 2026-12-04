@@ -1026,7 +1026,7 @@ obvious instrument, and this sizes what it could be worth before anyone buys
 it.</p>
 </div>
 
-# What scouting adds
+# Evaluation
 
 <p class="deck">`r sprintf("%.0f", 100 - sgv("ISO","AA","share_pct"))` percent of
 the attainable power signal is missing from the college line. <b>This tests whether the industry already has it, and how long it
@@ -1815,7 +1815,7 @@ cat('<script>
 
 ```{r railpass, results='asis'}
 # Layout pass: rebuilds each tab panel onto the rail grid and numbers the
-# exhibits. Source of record is report/restyle_v8/rail.js.
+# exhibits. This chunk is the source of record for the layout pass.
 cat('<script>
 (function () {
 
